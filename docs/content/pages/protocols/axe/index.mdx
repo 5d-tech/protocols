@@ -1,0 +1,27 @@
+---
+title: axe
+description: Package, start, and run an agent with a standard host contract.
+---
+
+axe, the Agent eXecution Environment, is the contract between an agent and whatever runs it. An agent that follows it runs on any host that does. These pages are for people and coding agents who write an agent without the SDKs, or who write a host.
+
+axe defines three things:
+
+- **The manifest,** `agent.json`. It names the agent, the command that starts it, the files to pack, and what the agent would like from the host.
+- **The agent file,** a zip with the extension `.axe`. It holds the manifest and the files the agent needs to run. The same input always packs to the same bytes.
+- **The process contract.** The host starts the agent and configures its access to [Personal Intelligence and Context (PIC)](../../concepts/pic.mdx), the model broker and runtime MCP profile.
+
+## From source to a running agent
+
+1. The author builds the program and packs it with `aex pack`.
+2. A host unpacks the agent file and starts the manifest's `entrypoint` in a sandbox, with the environment and the grants for this run.
+3. The program binds to `HOST:PORT` and serves its Portal card. When the card answers, the host treats the agent as ready.
+4. Clients reach the agent over [Portal](../portal/index.mdx).
+
+## Read the contract
+
+- [Manifest and packaging](./manifest.mdx) explains what to ship and how to check it.
+- [Runtime APIs](./runtime.mdx) explains how to [check the runtime version](./runtime.mdx#runtime-version), call models and tools, and configure the agent process.
+- [Approvals](./approvals.mdx) follows a call through the owner's decision and a retry.
+
+The [axe specification index](./specification/README.mdx) and the conformance vectors are in [5d-tech/protocols](https://github.com/5d-tech/protocols) under `axe/specs/`. Host extensions are labeled in the relevant specifications.

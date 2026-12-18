@@ -1,0 +1,3968 @@
+{
+  "$comment": "Shared conformance vectors for request schemas (axe/specs/RuntimeMCP.md, \"Request schemas\") with the chat fields of axe/specs/ModelBroker.md, \"The chat request schema\", the image fields of \"Image routes\", the speech fields of \"The speech route\", and the SystemOne fields of axe/specs/ModelBroker.md, \"The SystemOne route\". A schema whose root has additionalProperties: true (chat/completions, systemone) checks only the fields it names: a request with another field is valid against it. `schemas` holds request schemas that are in the profile. Each has requests that are valid against the schema (`valid`) and requests that are not (`invalid`): these are schema-validation results, and any JSON Schema 2020-12 validator gives them when it checks each request against `schema` as it is. A broker that checks a request against the schema MUST refuse each `invalid` request with `400 invalid_request_error`; `param` is the top-level field at fault, which the error names, and each invalid request has exactly one. A broker accepts a `valid` request only if the request also obeys the rules a schema cannot express, so `valid` does not mean accepted: one `valid` request (transparent with jpeg) breaks such a rule on purpose. `notInProfile` holds documents that a host MUST NOT serve as a request schema, with the reason. Those rules (ModelBroker.md, \"Rules outside the schema\") are not in this file. TypeScript: axe/packages/ts/src/request-schema-vectors.test.ts. A broker resolves `model` before it checks the body, so it checks a request against the schema of the alias that `model` resolves to. An `invalid` request whose `param` is `model` names another alias: it is not valid against this schema, and a broker that serves that other alias checks it against that alias's schema instead.",
+  "schemas": [
+    {
+      "name": "images/generations for a model that makes any size inside a rule",
+      "route": "images/generations",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "photo"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "default": 1
+          },
+          "size": {
+            "default": "auto",
+            "anyOf": [
+              {
+                "enum": ["auto", "1024x1024", "1536x1024", "1024x1536"],
+                "description": "Made exactly."
+              },
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{1,4}x[1-9][0-9]{1,4}$",
+                "description": "Made exactly when each edge is a multiple of 16 and at least 768, and the image has at most 4194304 pixels. Otherwise made at the nearest such size."
+              }
+            ]
+          },
+          "quality": {
+            "enum": ["auto"],
+            "default": "auto",
+            "description": "This model has no quality setting."
+          },
+          "output_format": {
+            "enum": ["png", "jpeg", "webp"],
+            "default": "png"
+          },
+          "background": {
+            "enum": ["auto", "opaque", "transparent"],
+            "default": "auto",
+            "description": "transparent needs output_format png or webp."
+          },
+          "response_format": {
+            "const": "b64_json",
+            "default": "b64_json"
+          }
+        }
+      },
+      "valid": [
+        {
+          "name": "only the required fields",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse at dusk"
+          }
+        },
+        {
+          "name": "every field",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse at dusk",
+            "n": 4,
+            "size": "1536x1024",
+            "quality": "auto",
+            "output_format": "webp",
+            "background": "transparent",
+            "response_format": "b64_json"
+          }
+        },
+        {
+          "name": "size auto",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "size": "auto"
+          }
+        },
+        {
+          "name": "a size that is not listed",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "size": "800x600"
+          }
+        },
+        {
+          "name": "transparent with jpeg passes the schema (the broker refuses it by a rule outside the schema)",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "background": "transparent",
+            "output_format": "jpeg"
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "name": "the body is not an object",
+          "request": "A lighthouse at dusk",
+          "param": ""
+        },
+        {
+          "name": "no prompt",
+          "request": {
+            "model": "photo"
+          },
+          "param": "prompt"
+        },
+        {
+          "name": "an empty prompt",
+          "request": {
+            "model": "photo",
+            "prompt": ""
+          },
+          "param": "prompt"
+        },
+        {
+          "name": "a prompt that is not a string",
+          "request": {
+            "model": "photo",
+            "prompt": ["A lighthouse"]
+          },
+          "param": "prompt"
+        },
+        {
+          "name": "no model",
+          "request": {
+            "prompt": "A lighthouse"
+          },
+          "param": "model"
+        },
+        {
+          "name": "another alias's name",
+          "request": {
+            "model": "art",
+            "prompt": "A lighthouse"
+          },
+          "param": "model"
+        },
+        {
+          "name": "n above the maximum",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "n": 5
+          },
+          "param": "n"
+        },
+        {
+          "name": "n of zero",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "n": 0
+          },
+          "param": "n"
+        },
+        {
+          "name": "n that is not a whole number",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "n": 1.5
+          },
+          "param": "n"
+        },
+        {
+          "name": "n given as a string",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "n": "2"
+          },
+          "param": "n"
+        },
+        {
+          "name": "a size that is not WxH",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "size": "large"
+          },
+          "param": "size"
+        },
+        {
+          "name": "a size with a zero edge",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "size": "0x1024"
+          },
+          "param": "size"
+        },
+        {
+          "name": "a size given as an object",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "size": {
+              "width": 1024,
+              "height": 1024
+            }
+          },
+          "param": "size"
+        },
+        {
+          "name": "a quality the model does not have",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "quality": "high"
+          },
+          "param": "quality"
+        },
+        {
+          "name": "an output format the model does not make",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "output_format": "gif"
+          },
+          "param": "output_format"
+        },
+        {
+          "name": "response_format url",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "response_format": "url"
+          },
+          "param": "response_format"
+        },
+        {
+          "name": "a field the schema does not name",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "seed": 7
+          },
+          "param": "seed"
+        },
+        {
+          "name": "aspect_ratio is not a field",
+          "request": {
+            "model": "photo",
+            "prompt": "A lighthouse",
+            "aspect_ratio": "16:9"
+          },
+          "param": "aspect_ratio"
+        }
+      ]
+    },
+    {
+      "name": "images/generations for a model that makes only listed sizes and has a field of its own",
+      "route": "images/generations",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "default": 1
+          },
+          "size": {
+            "default": "auto",
+            "anyOf": [
+              {
+                "enum": ["auto", "1024x1024", "1248x832", "832x1248"],
+                "description": "Made exactly."
+              },
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{1,4}x[1-9][0-9]{1,4}$",
+                "description": "Made at the nearest listed size."
+              }
+            ]
+          },
+          "quality": {
+            "enum": ["auto", "low", "medium", "high"],
+            "default": "auto"
+          },
+          "output_format": {
+            "enum": ["jpeg", "png"],
+            "default": "jpeg"
+          },
+          "background": {
+            "enum": ["auto", "opaque"],
+            "default": "auto"
+          },
+          "response_format": {
+            "const": "b64_json",
+            "default": "b64_json"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "description": "A field of this model only. The same seed and request give the same image."
+          }
+        }
+      },
+      "valid": [
+        {
+          "name": "a listed size and a quality",
+          "request": {
+            "model": "art",
+            "prompt": "A fox in the snow",
+            "size": "1248x832",
+            "quality": "high"
+          }
+        },
+        {
+          "name": "a size that is not listed (made at the nearest listed size)",
+          "request": {
+            "model": "art",
+            "prompt": "A fox in the snow",
+            "size": "1920x1080"
+          }
+        },
+        {
+          "name": "the model's own field",
+          "request": {
+            "model": "art",
+            "prompt": "A fox in the snow",
+            "seed": 7
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "name": "transparent, which the model cannot make",
+          "request": {
+            "model": "art",
+            "prompt": "A fox",
+            "background": "transparent"
+          },
+          "param": "background"
+        },
+        {
+          "name": "webp, which the model does not make",
+          "request": {
+            "model": "art",
+            "prompt": "A fox",
+            "output_format": "webp"
+          },
+          "param": "output_format"
+        },
+        {
+          "name": "a seed below zero",
+          "request": {
+            "model": "art",
+            "prompt": "A fox",
+            "seed": -1
+          },
+          "param": "seed"
+        },
+        {
+          "name": "a quality outside the list",
+          "request": {
+            "model": "art",
+            "prompt": "A fox",
+            "quality": "ultra"
+          },
+          "param": "quality"
+        }
+      ]
+    },
+    {
+      "name": "images/edits with at most two input images, as data URLs",
+      "route": "images/edits",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt", "images"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "photo"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "The images to edit. Each is at most 16 MiB.",
+            "items": {
+              "type": "object",
+              "required": ["image_url"],
+              "additionalProperties": false,
+              "properties": {
+                "image_url": {
+                  "type": "string",
+                  "pattern": "^data:image/(png|jpeg|webp);base64,",
+                  "description": "A data URL of a PNG, JPEG or WebP image."
+                }
+              }
+            }
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "default": 1
+          },
+          "size": {
+            "default": "auto",
+            "anyOf": [
+              {
+                "enum": ["auto", "1024x1024", "1536x1024", "1024x1536"],
+                "description": "Made exactly."
+              },
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{1,4}x[1-9][0-9]{1,4}$",
+                "description": "Made exactly when each edge is a multiple of 16 and at least 768, and the image has at most 4194304 pixels. Otherwise made at the nearest such size."
+              }
+            ]
+          },
+          "quality": {
+            "enum": ["auto"],
+            "default": "auto",
+            "description": "This model has no quality setting."
+          },
+          "output_format": {
+            "enum": ["png", "jpeg", "webp"],
+            "default": "png"
+          },
+          "background": {
+            "enum": ["auto", "opaque", "transparent"],
+            "default": "auto",
+            "description": "transparent needs output_format png or webp."
+          },
+          "response_format": {
+            "const": "b64_json",
+            "default": "b64_json"
+          }
+        }
+      },
+      "valid": [
+        {
+          "name": "one input image",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink",
+            "images": [
+              {
+                "image_url": "data:image/png;base64,iVBORw0KGgo="
+              }
+            ]
+          }
+        },
+        {
+          "name": "two input images and a size",
+          "request": {
+            "model": "photo",
+            "prompt": "Put the fox in the scene",
+            "images": [
+              {
+                "image_url": "data:image/png;base64,iVBORw0KGgo="
+              },
+              {
+                "image_url": "data:image/jpeg;base64,/9j/4AAQ"
+              }
+            ],
+            "size": "1024x1024"
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "name": "no images",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink"
+          },
+          "param": "images"
+        },
+        {
+          "name": "an empty images list",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink",
+            "images": []
+          },
+          "param": "images"
+        },
+        {
+          "name": "more images than the maximum",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink",
+            "images": [
+              {
+                "image_url": "data:image/png;base64,iVBORw0KGgo="
+              },
+              {
+                "image_url": "data:image/png;base64,iVBORw0KGgo="
+              },
+              {
+                "image_url": "data:image/png;base64,iVBORw0KGgo="
+              }
+            ]
+          },
+          "param": "images"
+        },
+        {
+          "name": "an https URL: an input image is a base64 data URL only",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink",
+            "images": [
+              {
+                "image_url": "https://example.com/sky.png"
+              }
+            ]
+          },
+          "param": "images"
+        },
+        {
+          "name": "a data URL whose data is not base64",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink",
+            "images": [
+              {
+                "image_url": "data:image/png,%89PNG"
+              }
+            ]
+          },
+          "param": "images"
+        },
+        {
+          "name": "a data URL of a type that is not an image",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink",
+            "images": [
+              {
+                "image_url": "data:text/html;base64,PGI+"
+              }
+            ]
+          },
+          "param": "images"
+        },
+        {
+          "name": "an image given as a bare string",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink",
+            "images": ["data:image/png;base64,iVBORw0KGgo="]
+          },
+          "param": "images"
+        },
+        {
+          "name": "an image with a field the schema does not name",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink",
+            "images": [
+              {
+                "image_url": "data:image/png;base64,iVBORw0KGgo=",
+                "detail": "high"
+              }
+            ]
+          },
+          "param": "images"
+        },
+        {
+          "name": "a mask, which is not a field",
+          "request": {
+            "model": "photo",
+            "prompt": "Make the sky pink",
+            "images": [
+              {
+                "image_url": "data:image/png;base64,iVBORw0KGgo="
+              }
+            ],
+            "mask": {
+              "image_url": "data:image/png;base64,iVBORw0KGgo="
+            }
+          },
+          "param": "mask"
+        }
+      ]
+    },
+    {
+      "name": "audio/speech for a model with a voice list, speed control and word timestamps",
+      "route": "audio/speech",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "input"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "narrator"
+          },
+          "input": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "voice": {
+            "enum": ["george", "aria"],
+            "default": "george"
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0.7,
+            "maximum": 1.2,
+            "default": 1
+          },
+          "timestamp_granularities": {
+            "type": "array",
+            "items": {
+              "const": "word"
+            },
+            "minItems": 1,
+            "maxItems": 1,
+            "description": "Changes the response to JSON with the time of each word."
+          },
+          "response_format": {
+            "enum": ["wav"],
+            "default": "wav"
+          }
+        }
+      },
+      "valid": [
+        {
+          "name": "only the required fields",
+          "request": {
+            "model": "narrator",
+            "input": "Your build passed."
+          }
+        },
+        {
+          "name": "every field",
+          "request": {
+            "model": "narrator",
+            "input": "Your build passed.",
+            "voice": "aria",
+            "speed": 1.1,
+            "timestamp_granularities": ["word"],
+            "response_format": "wav"
+          }
+        },
+        {
+          "name": "the slowest speed",
+          "request": {
+            "model": "narrator",
+            "input": "Slow.",
+            "speed": 0.7
+          }
+        },
+        {
+          "name": "the fastest speed",
+          "request": {
+            "model": "narrator",
+            "input": "Fast.",
+            "speed": 1.2
+          }
+        },
+        {
+          "name": "an input counted in code points, not UTF-16 units",
+          "request": {
+            "model": "narrator",
+            "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "name": "the body is not an object",
+          "request": "Your build passed.",
+          "param": ""
+        },
+        {
+          "name": "no input",
+          "request": {
+            "model": "narrator"
+          },
+          "param": "input"
+        },
+        {
+          "name": "an empty input",
+          "request": {
+            "model": "narrator",
+            "input": ""
+          },
+          "param": "input"
+        },
+        {
+          "name": "an input that is not a string",
+          "request": {
+            "model": "narrator",
+            "input": ["Hi."]
+          },
+          "param": "input"
+        },
+        {
+          "name": "an input over the limit",
+          "request": {
+            "model": "narrator",
+            "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "param": "input"
+        },
+        {
+          "name": "another alias's name",
+          "request": {
+            "model": "actor",
+            "input": "Hi."
+          },
+          "param": "model"
+        },
+        {
+          "name": "a voice the schema does not list",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "voice": "nobody"
+          },
+          "param": "voice"
+        },
+        {
+          "name": "a speed above the range",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "speed": 2
+          },
+          "param": "speed"
+        },
+        {
+          "name": "a speed below the range",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "speed": 0.5
+          },
+          "param": "speed"
+        },
+        {
+          "name": "a speed that is a string",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "speed": "1"
+          },
+          "param": "speed"
+        },
+        {
+          "name": "timestamps for each character",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "timestamp_granularities": ["character"]
+          },
+          "param": "timestamp_granularities"
+        },
+        {
+          "name": "two timestamp granularities",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "timestamp_granularities": ["word", "word"]
+          },
+          "param": "timestamp_granularities"
+        },
+        {
+          "name": "no timestamp granularity",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "timestamp_granularities": []
+          },
+          "param": "timestamp_granularities"
+        },
+        {
+          "name": "an output format other than wav",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "response_format": "mp3"
+          },
+          "param": "response_format"
+        },
+        {
+          "name": "a stream format, which is not a field in this version",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "stream_format": "sse"
+          },
+          "param": "stream_format"
+        },
+        {
+          "name": "instructions for a model without the capability",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "instructions": "Calm."
+          },
+          "param": "instructions"
+        },
+        {
+          "name": "a field the schema does not name",
+          "request": {
+            "model": "narrator",
+            "input": "Hi.",
+            "seed": 7
+          },
+          "param": "seed"
+        }
+      ]
+    },
+    {
+      "name": "audio/speech for a model with no voice list and no speed control, that takes instructions",
+      "route": "audio/speech",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "input"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "actor"
+          },
+          "input": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "speed": {
+            "const": 1,
+            "default": 1,
+            "description": "This model has no speed control."
+          },
+          "instructions": {
+            "type": "string",
+            "description": "How to say it, in plain language."
+          },
+          "response_format": {
+            "enum": ["wav"],
+            "default": "wav"
+          }
+        }
+      },
+      "valid": [
+        {
+          "name": "only the required fields",
+          "request": {
+            "model": "actor",
+            "input": "To be, or not to be."
+          }
+        },
+        {
+          "name": "instructions",
+          "request": {
+            "model": "actor",
+            "input": "To be, or not to be.",
+            "instructions": "Slow, and tired."
+          }
+        },
+        {
+          "name": "the one speed the model has",
+          "request": {
+            "model": "actor",
+            "input": "To be.",
+            "speed": 1
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "name": "a voice, when the client cannot choose one",
+          "request": {
+            "model": "actor",
+            "input": "To be.",
+            "voice": "george"
+          },
+          "param": "voice"
+        },
+        {
+          "name": "another speed",
+          "request": {
+            "model": "actor",
+            "input": "To be.",
+            "speed": 1.1
+          },
+          "param": "speed"
+        },
+        {
+          "name": "timestamps for a model without the capability",
+          "request": {
+            "model": "actor",
+            "input": "To be.",
+            "timestamp_granularities": ["word"]
+          },
+          "param": "timestamp_granularities"
+        },
+        {
+          "name": "instructions that are not a string",
+          "request": {
+            "model": "actor",
+            "input": "To be.",
+            "instructions": {
+              "tone": "calm"
+            }
+          },
+          "param": "instructions"
+        },
+        {
+          "name": "an input over this model's limit",
+          "request": {
+            "model": "actor",
+            "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "param": "input"
+        }
+      ]
+    },
+    {
+      "name": "chat/completions for a model with vision and tool_use",
+      "route": "chat/completions",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "messages"],
+        "additionalProperties": true,
+        "properties": {
+          "model": {
+            "const": "default"
+          },
+          "messages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": ["role", "content"],
+                  "properties": {
+                    "role": {
+                      "const": "system"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["type", "text"],
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["role", "content"],
+                  "properties": {
+                    "role": {
+                      "const": "developer"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["type", "text"],
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["role", "content"],
+                  "properties": {
+                    "role": {
+                      "const": "user"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": ["type", "text"],
+                                "properties": {
+                                  "type": {
+                                    "const": "text"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": ["type", "image_url"],
+                                "properties": {
+                                  "type": {
+                                    "const": "image_url"
+                                  },
+                                  "image_url": {
+                                    "type": "object",
+                                    "required": ["url"],
+                                    "properties": {
+                                      "url": {
+                                        "type": "string",
+                                        "pattern": "^data:[^,]*;base64,",
+                                        "description": "A data: URL with the image's base64 data."
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["role"],
+                  "properties": {
+                    "role": {
+                      "const": "assistant"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["type", "text"],
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "tool_calls": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "type", "function"],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "const": "function"
+                          },
+                          "function": {
+                            "type": "object",
+                            "required": ["name", "arguments"],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "arguments": {
+                                "type": "string",
+                                "description": "The arguments, as a JSON string."
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["role", "tool_call_id", "content"],
+                  "properties": {
+                    "role": {
+                      "const": "tool"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["type", "text"],
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "tool_call_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "description": "The conversation, oldest first. A user message can have image parts."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type", "function"],
+              "properties": {
+                "type": {
+                  "const": "function"
+                },
+                "function": {
+                  "type": "object",
+                  "required": ["name"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "parameters": {
+                      "type": "object",
+                      "description": "The tool's arguments, as a JSON Schema."
+                    },
+                    "strict": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The functions the model can call."
+          },
+          "tool_choice": {
+            "description": "Controls which function tool the model calls.",
+            "anyOf": [
+              {
+                "enum": ["auto", "none", "required"]
+              },
+              {
+                "type": "object",
+                "required": ["type", "function"],
+                "properties": {
+                  "type": {
+                    "const": "function"
+                  },
+                  "function": {
+                    "type": "object",
+                    "required": ["name"],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "parallel_tool_calls": {
+            "type": "boolean",
+            "description": "Whether the model may call more than one tool in a turn."
+          },
+          "response_format": {
+            "description": "Structured output format for the reply.",
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "json_object"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["type", "json_schema"],
+                "properties": {
+                  "type": {
+                    "const": "json_schema"
+                  },
+                  "json_schema": {
+                    "type": "object",
+                    "required": ["name", "schema"],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "schema": {
+                        "type": "object"
+                      },
+                      "strict": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "stream": {
+            "type": "boolean",
+            "description": "Sends the response as server-sent events."
+          },
+          "stream_options": {
+            "type": "object",
+            "properties": {
+              "include_usage": {
+                "type": "boolean"
+              }
+            },
+            "description": "Options for a streamed response."
+          },
+          "max_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32768,
+            "description": "The most output tokens."
+          },
+          "max_completion_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32768,
+            "description": "The most output tokens: OpenAI's newer name for max_tokens."
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2,
+            "description": "How random the output is: 0 is the least random."
+          },
+          "top_p": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Nucleus sampling: 1 considers every token."
+          },
+          "stop": {
+            "description": "Up to 4 sequences where the model stops generating.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "description": "Best-effort seed for reproducible sampling."
+          },
+          "reasoning": {
+            "type": "object",
+            "properties": {
+              "effort": {
+                "enum": ["none", "minimal", "low", "medium", "high", "xhigh"]
+              },
+              "max_tokens": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32768,
+                "description": "The most reasoning tokens."
+              },
+              "exclude": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "description": "How the model reasons. A model that does not reason can ignore it."
+          },
+          "reasoning_effort": {
+            "enum": ["none", "minimal", "low", "medium", "high", "xhigh"],
+            "description": "How much the model reasons: OpenAI's name for reasoning.effort."
+          }
+        }
+      },
+      "valid": [
+        {
+          "name": "the smallest request",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ]
+          }
+        },
+        {
+          "name": "fields the schema does not name pass (open root)",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "tool_choice": "auto",
+            "response_format": {
+              "type": "json_object"
+            },
+            "usage": {
+              "include": true
+            },
+            "store": false
+          }
+        },
+        {
+          "name": "a whole tool exchange, with cache_control on a part and name on a message",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "developer",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "You look words up.",
+                    "cache_control": {
+                      "type": "ephemeral"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "user",
+                "content": "What is hello?",
+                "name": "person"
+              },
+              {
+                "role": "assistant",
+                "content": null,
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                      "name": "lookup",
+                      "arguments": "{\"word\":\"hello\"}"
+                    }
+                  }
+                ],
+                "reasoning_content": "I will look it up."
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "call_1",
+                "content": "A greeting."
+              },
+              {
+                "role": "assistant",
+                "content": "A greeting."
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "lookup",
+                  "description": "Looks a word up.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "word": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "stream": true,
+            "stream_options": {
+              "include_usage": true
+            }
+          }
+        },
+        {
+          "name": "an image part, for a model with vision",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "What is this?"
+                  },
+                  {
+                    "type": "image_url",
+                    "image_url": {
+                      "url": "data:image/png;base64,iVBORw0KGgo=",
+                      "detail": "low"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "the limits at their edges",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "max_tokens": 32768,
+            "max_completion_tokens": 1,
+            "temperature": 2,
+            "reasoning": {
+              "effort": "xhigh",
+              "max_tokens": 32768,
+              "exclude": true
+            },
+            "reasoning_effort": "none"
+          }
+        },
+        {
+          "name": "structured output, tool controls and sampling fields",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Return JSON."
+              }
+            ],
+            "tool_choice": {
+              "type": "function",
+              "function": {
+                "name": "lookup"
+              }
+            },
+            "parallel_tool_calls": false,
+            "response_format": {
+              "type": "json_schema",
+              "json_schema": {
+                "name": "reply",
+                "schema": {
+                  "type": "object"
+                },
+                "strict": true
+              }
+            },
+            "top_p": 0.9,
+            "stop": ["END"],
+            "seed": 42
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "name": "no messages",
+          "request": {
+            "model": "default"
+          },
+          "param": "messages"
+        },
+        {
+          "name": "an empty messages array",
+          "request": {
+            "model": "default",
+            "messages": []
+          },
+          "param": "messages"
+        },
+        {
+          "name": "another alias",
+          "request": {
+            "model": "fast",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ]
+          },
+          "param": "model"
+        },
+        {
+          "name": "a role the schema does not have",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "narrator",
+                "content": "Once."
+              }
+            ]
+          },
+          "param": "messages"
+        },
+        {
+          "name": "a tool message without tool_call_id",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "tool",
+                "content": "A greeting."
+              }
+            ]
+          },
+          "param": "messages"
+        },
+        {
+          "name": "an image part in a system message",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "system",
+                "content": [
+                  {
+                    "type": "image_url",
+                    "image_url": {
+                      "url": "data:image/png;base64,iVBORw0KGgo="
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "param": "messages"
+        },
+        {
+          "name": "an image URL that is not a data: URL",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "image_url",
+                    "image_url": {
+                      "url": "https://example.com/cat.png"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "param": "messages"
+        },
+        {
+          "name": "a part type the schema does not have",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_audio",
+                    "input_audio": {
+                      "data": "UklGRg==",
+                      "format": "wav"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "param": "messages"
+        },
+        {
+          "name": "tool_calls arguments as an object",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                      "name": "lookup",
+                      "arguments": {
+                        "word": "hello"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "param": "messages"
+        },
+        {
+          "name": "a tool of another type",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "tools": [
+              {
+                "type": "retrieval"
+              }
+            ]
+          },
+          "param": "tools"
+        },
+        {
+          "name": "max_tokens over the host's limit",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "max_tokens": 32769
+          },
+          "param": "max_tokens"
+        },
+        {
+          "name": "max_completion_tokens of 0",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "max_completion_tokens": 0
+          },
+          "param": "max_completion_tokens"
+        },
+        {
+          "name": "max_tokens that is not a whole number",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "max_tokens": 100.5
+          },
+          "param": "max_tokens"
+        },
+        {
+          "name": "temperature over the range",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "temperature": 2.5
+          },
+          "param": "temperature"
+        },
+        {
+          "name": "a reasoning effort the schema does not list",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "reasoning": {
+              "effort": "max"
+            }
+          },
+          "param": "reasoning"
+        },
+        {
+          "name": "reasoning max_tokens over the host's limit",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "reasoning": {
+              "max_tokens": 40000
+            }
+          },
+          "param": "reasoning"
+        },
+        {
+          "name": "reasoning_effort that the schema does not list",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "reasoning_effort": "extreme"
+          },
+          "param": "reasoning_effort"
+        },
+        {
+          "name": "stream as a string",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Say hello in one sentence."
+              }
+            ],
+            "stream": "true"
+          },
+          "param": "stream"
+        },
+        {
+          "name": "top_p above 1",
+          "param": "top_p",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Hi."
+              }
+            ],
+            "top_p": 1.5
+          }
+        },
+        {
+          "name": "stop with more than four sequences",
+          "param": "stop",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Hi."
+              }
+            ],
+            "stop": ["a", "b", "c", "d", "e"]
+          }
+        },
+        {
+          "name": "json_schema response_format without schema",
+          "param": "response_format",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Hi."
+              }
+            ],
+            "response_format": {
+              "type": "json_schema",
+              "json_schema": {
+                "name": "reply"
+              }
+            }
+          }
+        },
+        {
+          "name": "input_audio part when the model lacks audio_input",
+          "param": "messages",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_audio",
+                    "input_audio": {
+                      "data": "UklGRg==",
+                      "format": "wav"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "file part when the model lacks file_input",
+          "param": "messages",
+          "request": {
+            "model": "default",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "file",
+                    "file": {
+                      "file_data": "data:application/pdf;base64,JVBERi0="
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat/completions for a model with neither vision nor tool_use",
+      "route": "chat/completions",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "messages"],
+        "additionalProperties": true,
+        "properties": {
+          "model": {
+            "const": "fast"
+          },
+          "messages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": ["role", "content"],
+                  "properties": {
+                    "role": {
+                      "const": "system"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["type", "text"],
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["role", "content"],
+                  "properties": {
+                    "role": {
+                      "const": "developer"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["type", "text"],
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["role", "content"],
+                  "properties": {
+                    "role": {
+                      "const": "user"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["type", "text"],
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["role"],
+                  "properties": {
+                    "role": {
+                      "const": "assistant"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["type", "text"],
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "tool_calls": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "type", "function"],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "const": "function"
+                          },
+                          "function": {
+                            "type": "object",
+                            "required": ["name", "arguments"],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "arguments": {
+                                "type": "string",
+                                "description": "The arguments, as a JSON string."
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["role", "tool_call_id", "content"],
+                  "properties": {
+                    "role": {
+                      "const": "tool"
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["type", "text"],
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "tool_call_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "description": "The conversation, oldest first. This model takes no image parts."
+          },
+          "tools": {
+            "type": "array",
+            "maxItems": 0,
+            "description": "This model takes no tools."
+          },
+          "tool_choice": {
+            "description": "Controls which function tool the model calls.",
+            "anyOf": [
+              {
+                "enum": ["auto", "none", "required"]
+              },
+              {
+                "type": "object",
+                "required": ["type", "function"],
+                "properties": {
+                  "type": {
+                    "const": "function"
+                  },
+                  "function": {
+                    "type": "object",
+                    "required": ["name"],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "parallel_tool_calls": {
+            "type": "boolean",
+            "description": "Whether the model may call more than one tool in a turn."
+          },
+          "response_format": {
+            "description": "Structured output format for the reply.",
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "json_object"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["type", "json_schema"],
+                "properties": {
+                  "type": {
+                    "const": "json_schema"
+                  },
+                  "json_schema": {
+                    "type": "object",
+                    "required": ["name", "schema"],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "schema": {
+                        "type": "object"
+                      },
+                      "strict": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "stream": {
+            "type": "boolean",
+            "description": "Sends the response as server-sent events."
+          },
+          "stream_options": {
+            "type": "object",
+            "properties": {
+              "include_usage": {
+                "type": "boolean"
+              }
+            },
+            "description": "Options for a streamed response."
+          },
+          "max_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8192,
+            "description": "The most output tokens."
+          },
+          "max_completion_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8192,
+            "description": "The most output tokens: OpenAI's newer name for max_tokens."
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2,
+            "description": "How random the output is: 0 is the least random."
+          },
+          "top_p": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Nucleus sampling: 1 considers every token."
+          },
+          "stop": {
+            "description": "Up to 4 sequences where the model stops generating.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "description": "Best-effort seed for reproducible sampling."
+          },
+          "reasoning": {
+            "type": "object",
+            "properties": {
+              "effort": {
+                "enum": ["none", "minimal", "low", "medium", "high", "xhigh"]
+              },
+              "max_tokens": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8192,
+                "description": "The most reasoning tokens."
+              },
+              "exclude": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "description": "How the model reasons. A model that does not reason can ignore it."
+          },
+          "reasoning_effort": {
+            "enum": ["none", "minimal", "low", "medium", "high", "xhigh"],
+            "description": "How much the model reasons: OpenAI's name for reasoning.effort."
+          }
+        }
+      },
+      "valid": [
+        {
+          "name": "text parts and a string",
+          "request": {
+            "model": "fast",
+            "messages": [
+              {
+                "role": "system",
+                "content": "Be brief."
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hello."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "an empty tools array",
+          "request": {
+            "model": "fast",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Hello."
+              }
+            ],
+            "tools": []
+          }
+        },
+        {
+          "name": "an earlier tool exchange in the history",
+          "request": {
+            "model": "fast",
+            "messages": [
+              {
+                "role": "user",
+                "content": "What is hello?"
+              },
+              {
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                      "name": "lookup",
+                      "arguments": "{\"word\":\"hello\"}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "call_1",
+                "content": "A greeting."
+              }
+            ]
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "name": "an image part, for a model without vision",
+          "request": {
+            "model": "fast",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "What is this?"
+                  },
+                  {
+                    "type": "image_url",
+                    "image_url": {
+                      "url": "data:image/png;base64,iVBORw0KGgo="
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "param": "messages"
+        },
+        {
+          "name": "a tool, for a model without tool_use",
+          "request": {
+            "model": "fast",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Hello."
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "lookup",
+                  "description": "Looks a word up.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "word": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "param": "tools"
+        },
+        {
+          "name": "max_tokens over this host's limit",
+          "request": {
+            "model": "fast",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Hello."
+              }
+            ],
+            "max_tokens": 8193
+          },
+          "param": "max_tokens"
+        }
+      ]
+    },
+    {
+      "name": "systemone with all media inputs",
+      "route": "systemone",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "state", "questions"],
+        "additionalProperties": true,
+        "properties": {
+          "model": {
+            "const": "triage"
+          },
+          "state": {
+            "description": "JSON with optional inline media in the top-level array.",
+            "items": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "type": {
+                      "pattern": "^(?!(image_url|input_audio|video_url|file)$)"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["type", "image_url"],
+                  "properties": {
+                    "type": {
+                      "const": "image_url"
+                    },
+                    "image_url": {
+                      "type": "object",
+                      "required": ["url"],
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["type", "input_audio"],
+                  "properties": {
+                    "type": {
+                      "const": "input_audio"
+                    },
+                    "input_audio": {
+                      "type": "object",
+                      "required": ["data", "format"],
+                      "properties": {
+                        "data": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                        },
+                        "format": {
+                          "enum": ["wav", "mp3"]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["type", "video_url"],
+                  "properties": {
+                    "type": {
+                      "const": "video_url"
+                    },
+                    "video_url": {
+                      "type": "object",
+                      "required": ["url"],
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "pattern": "^data:video/mp4;base64,[A-Za-z0-9+/]+={0,2}$"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["type", "file"],
+                  "properties": {
+                    "type": {
+                      "const": "file"
+                    },
+                    "file": {
+                      "type": "object",
+                      "required": ["file_data"],
+                      "properties": {
+                        "file_data": {
+                          "type": "string",
+                          "pattern": "^data:application/pdf;base64,[A-Za-z0-9+/]+={0,2}$"
+                        },
+                        "filename": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "questions": {
+            "type": "object",
+            "minProperties": 1,
+            "description": "The questions, keyed by the names the agent chooses.",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": ["type", "instructions"],
+                  "properties": {
+                    "type": {
+                      "const": "noul"
+                    },
+                    "instructions": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "description": "A yes/no question. The answer is P(yes)."
+                },
+                {
+                  "type": "object",
+                  "required": ["type", "instructions", "criteria"],
+                  "properties": {
+                    "type": {
+                      "const": "choice"
+                    },
+                    "instructions": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "criteria": {
+                      "type": "object",
+                      "minProperties": 2,
+                      "maxProperties": 255,
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The options, each a name with what it means."
+                    }
+                  },
+                  "description": "One of the options in criteria."
+                },
+                {
+                  "type": "object",
+                  "required": ["type", "instructions", "criteria"],
+                  "properties": {
+                    "type": {
+                      "const": "score"
+                    },
+                    "instructions": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "criteria": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 10,
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The levels of the rubric, lowest first."
+                    }
+                  },
+                  "description": "A level of an ordinal rubric."
+                }
+              ]
+            }
+          }
+        }
+      },
+      "valid": [
+        {
+          "name": "one question of each type",
+          "request": {
+            "model": "triage",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": {
+              "department": {
+                "type": "choice",
+                "instructions": "Which team should handle this?",
+                "criteria": {
+                  "billing": "Payments, refunds",
+                  "technical": "Bugs, outages"
+                }
+              },
+              "refund_requested": {
+                "type": "noul",
+                "instructions": "Does the customer ask for money back?"
+              },
+              "severity": {
+                "type": "score",
+                "instructions": "How severe?",
+                "criteria": ["Cosmetic", "Degraded", "Blocking"]
+              }
+            }
+          }
+        },
+        {
+          "name": "a state that is an object, a question key and a field the schema does not name",
+          "request": {
+            "model": "triage",
+            "state": {
+              "ticket": 41,
+              "text": "Refund please."
+            },
+            "questions": {
+              "refund": {
+                "type": "noul",
+                "instructions": "Refund?",
+                "examples": []
+              }
+            },
+            "trace": "t-1"
+          }
+        },
+        {
+          "name": "the limits at their edges",
+          "request": {
+            "model": "triage",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": {
+              "pick": {
+                "type": "choice",
+                "instructions": "Pick.",
+                "criteria": {
+                  "o0": "An option.",
+                  "o1": "An option.",
+                  "o2": "An option.",
+                  "o3": "An option.",
+                  "o4": "An option.",
+                  "o5": "An option.",
+                  "o6": "An option.",
+                  "o7": "An option.",
+                  "o8": "An option.",
+                  "o9": "An option.",
+                  "o10": "An option.",
+                  "o11": "An option.",
+                  "o12": "An option.",
+                  "o13": "An option.",
+                  "o14": "An option.",
+                  "o15": "An option.",
+                  "o16": "An option.",
+                  "o17": "An option.",
+                  "o18": "An option.",
+                  "o19": "An option.",
+                  "o20": "An option.",
+                  "o21": "An option.",
+                  "o22": "An option.",
+                  "o23": "An option.",
+                  "o24": "An option.",
+                  "o25": "An option.",
+                  "o26": "An option.",
+                  "o27": "An option.",
+                  "o28": "An option.",
+                  "o29": "An option.",
+                  "o30": "An option.",
+                  "o31": "An option.",
+                  "o32": "An option.",
+                  "o33": "An option.",
+                  "o34": "An option.",
+                  "o35": "An option.",
+                  "o36": "An option.",
+                  "o37": "An option.",
+                  "o38": "An option.",
+                  "o39": "An option.",
+                  "o40": "An option.",
+                  "o41": "An option.",
+                  "o42": "An option.",
+                  "o43": "An option.",
+                  "o44": "An option.",
+                  "o45": "An option.",
+                  "o46": "An option.",
+                  "o47": "An option.",
+                  "o48": "An option.",
+                  "o49": "An option.",
+                  "o50": "An option.",
+                  "o51": "An option.",
+                  "o52": "An option.",
+                  "o53": "An option.",
+                  "o54": "An option.",
+                  "o55": "An option.",
+                  "o56": "An option.",
+                  "o57": "An option.",
+                  "o58": "An option.",
+                  "o59": "An option.",
+                  "o60": "An option.",
+                  "o61": "An option.",
+                  "o62": "An option.",
+                  "o63": "An option.",
+                  "o64": "An option.",
+                  "o65": "An option.",
+                  "o66": "An option.",
+                  "o67": "An option.",
+                  "o68": "An option.",
+                  "o69": "An option.",
+                  "o70": "An option.",
+                  "o71": "An option.",
+                  "o72": "An option.",
+                  "o73": "An option.",
+                  "o74": "An option.",
+                  "o75": "An option.",
+                  "o76": "An option.",
+                  "o77": "An option.",
+                  "o78": "An option.",
+                  "o79": "An option.",
+                  "o80": "An option.",
+                  "o81": "An option.",
+                  "o82": "An option.",
+                  "o83": "An option.",
+                  "o84": "An option.",
+                  "o85": "An option.",
+                  "o86": "An option.",
+                  "o87": "An option.",
+                  "o88": "An option.",
+                  "o89": "An option.",
+                  "o90": "An option.",
+                  "o91": "An option.",
+                  "o92": "An option.",
+                  "o93": "An option.",
+                  "o94": "An option.",
+                  "o95": "An option.",
+                  "o96": "An option.",
+                  "o97": "An option.",
+                  "o98": "An option.",
+                  "o99": "An option.",
+                  "o100": "An option.",
+                  "o101": "An option.",
+                  "o102": "An option.",
+                  "o103": "An option.",
+                  "o104": "An option.",
+                  "o105": "An option.",
+                  "o106": "An option.",
+                  "o107": "An option.",
+                  "o108": "An option.",
+                  "o109": "An option.",
+                  "o110": "An option.",
+                  "o111": "An option.",
+                  "o112": "An option.",
+                  "o113": "An option.",
+                  "o114": "An option.",
+                  "o115": "An option.",
+                  "o116": "An option.",
+                  "o117": "An option.",
+                  "o118": "An option.",
+                  "o119": "An option.",
+                  "o120": "An option.",
+                  "o121": "An option.",
+                  "o122": "An option.",
+                  "o123": "An option.",
+                  "o124": "An option.",
+                  "o125": "An option.",
+                  "o126": "An option.",
+                  "o127": "An option.",
+                  "o128": "An option.",
+                  "o129": "An option.",
+                  "o130": "An option.",
+                  "o131": "An option.",
+                  "o132": "An option.",
+                  "o133": "An option.",
+                  "o134": "An option.",
+                  "o135": "An option.",
+                  "o136": "An option.",
+                  "o137": "An option.",
+                  "o138": "An option.",
+                  "o139": "An option.",
+                  "o140": "An option.",
+                  "o141": "An option.",
+                  "o142": "An option.",
+                  "o143": "An option.",
+                  "o144": "An option.",
+                  "o145": "An option.",
+                  "o146": "An option.",
+                  "o147": "An option.",
+                  "o148": "An option.",
+                  "o149": "An option.",
+                  "o150": "An option.",
+                  "o151": "An option.",
+                  "o152": "An option.",
+                  "o153": "An option.",
+                  "o154": "An option.",
+                  "o155": "An option.",
+                  "o156": "An option.",
+                  "o157": "An option.",
+                  "o158": "An option.",
+                  "o159": "An option.",
+                  "o160": "An option.",
+                  "o161": "An option.",
+                  "o162": "An option.",
+                  "o163": "An option.",
+                  "o164": "An option.",
+                  "o165": "An option.",
+                  "o166": "An option.",
+                  "o167": "An option.",
+                  "o168": "An option.",
+                  "o169": "An option.",
+                  "o170": "An option.",
+                  "o171": "An option.",
+                  "o172": "An option.",
+                  "o173": "An option.",
+                  "o174": "An option.",
+                  "o175": "An option.",
+                  "o176": "An option.",
+                  "o177": "An option.",
+                  "o178": "An option.",
+                  "o179": "An option.",
+                  "o180": "An option.",
+                  "o181": "An option.",
+                  "o182": "An option.",
+                  "o183": "An option.",
+                  "o184": "An option.",
+                  "o185": "An option.",
+                  "o186": "An option.",
+                  "o187": "An option.",
+                  "o188": "An option.",
+                  "o189": "An option.",
+                  "o190": "An option.",
+                  "o191": "An option.",
+                  "o192": "An option.",
+                  "o193": "An option.",
+                  "o194": "An option.",
+                  "o195": "An option.",
+                  "o196": "An option.",
+                  "o197": "An option.",
+                  "o198": "An option.",
+                  "o199": "An option.",
+                  "o200": "An option.",
+                  "o201": "An option.",
+                  "o202": "An option.",
+                  "o203": "An option.",
+                  "o204": "An option.",
+                  "o205": "An option.",
+                  "o206": "An option.",
+                  "o207": "An option.",
+                  "o208": "An option.",
+                  "o209": "An option.",
+                  "o210": "An option.",
+                  "o211": "An option.",
+                  "o212": "An option.",
+                  "o213": "An option.",
+                  "o214": "An option.",
+                  "o215": "An option.",
+                  "o216": "An option.",
+                  "o217": "An option.",
+                  "o218": "An option.",
+                  "o219": "An option.",
+                  "o220": "An option.",
+                  "o221": "An option.",
+                  "o222": "An option.",
+                  "o223": "An option.",
+                  "o224": "An option.",
+                  "o225": "An option.",
+                  "o226": "An option.",
+                  "o227": "An option.",
+                  "o228": "An option.",
+                  "o229": "An option.",
+                  "o230": "An option.",
+                  "o231": "An option.",
+                  "o232": "An option.",
+                  "o233": "An option.",
+                  "o234": "An option.",
+                  "o235": "An option.",
+                  "o236": "An option.",
+                  "o237": "An option.",
+                  "o238": "An option.",
+                  "o239": "An option.",
+                  "o240": "An option.",
+                  "o241": "An option.",
+                  "o242": "An option.",
+                  "o243": "An option.",
+                  "o244": "An option.",
+                  "o245": "An option.",
+                  "o246": "An option.",
+                  "o247": "An option.",
+                  "o248": "An option.",
+                  "o249": "An option.",
+                  "o250": "An option.",
+                  "o251": "An option.",
+                  "o252": "An option.",
+                  "o253": "An option.",
+                  "o254": "An option."
+                }
+              },
+              "rate": {
+                "type": "score",
+                "instructions": "Rate.",
+                "criteria": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+              }
+            }
+          }
+        },
+        {
+          "name": "mixed inline inputs",
+          "request": {
+            "model": "triage",
+            "state": [
+              "check",
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "data:image/png;base64,AQ=="
+                }
+              },
+              {
+                "type": "input_audio",
+                "input_audio": {
+                  "data": "AQ==",
+                  "format": "wav"
+                }
+              },
+              {
+                "type": "video_url",
+                "video_url": {
+                  "url": "data:video/mp4;base64,AQ=="
+                }
+              },
+              {
+                "type": "file",
+                "file": {
+                  "file_data": "data:application/pdf;base64,AQ=="
+                }
+              }
+            ],
+            "questions": {
+              "test": {
+                "type": "noul",
+                "instructions": "Does it match?"
+              }
+            }
+          }
+        },
+        {
+          "name": "ordinary JSON data",
+          "request": {
+            "model": "triage",
+            "state": [
+              null,
+              1,
+              false,
+              {
+                "type": "event"
+              },
+              {
+                "type": 4
+              },
+              ["nested"]
+            ],
+            "questions": {
+              "test": {
+                "type": "noul",
+                "instructions": "Does it match?"
+              }
+            }
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "name": "no state",
+          "request": {
+            "model": "triage",
+            "questions": {
+              "department": {
+                "type": "choice",
+                "instructions": "Which team should handle this?",
+                "criteria": {
+                  "billing": "Payments, refunds",
+                  "technical": "Bugs, outages"
+                }
+              },
+              "refund_requested": {
+                "type": "noul",
+                "instructions": "Does the customer ask for money back?"
+              },
+              "severity": {
+                "type": "score",
+                "instructions": "How severe?",
+                "criteria": ["Cosmetic", "Degraded", "Blocking"]
+              }
+            }
+          },
+          "param": "state"
+        },
+        {
+          "name": "questions as an array",
+          "request": {
+            "model": "triage",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": [
+              {
+                "type": "noul",
+                "instructions": "Does the customer ask for money back?"
+              }
+            ]
+          },
+          "param": "questions"
+        },
+        {
+          "name": "no questions in the object",
+          "request": {
+            "model": "triage",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": {}
+          },
+          "param": "questions"
+        },
+        {
+          "name": "a question type the schema does not have",
+          "request": {
+            "model": "triage",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": {
+              "x": {
+                "type": "rank",
+                "instructions": "Rank."
+              }
+            }
+          },
+          "param": "questions"
+        },
+        {
+          "name": "a question without instructions",
+          "request": {
+            "model": "triage",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": {
+              "x": {
+                "type": "noul"
+              }
+            }
+          },
+          "param": "questions"
+        },
+        {
+          "name": "a choice with 256 options",
+          "request": {
+            "model": "triage",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": {
+              "x": {
+                "type": "choice",
+                "instructions": "Pick.",
+                "criteria": {
+                  "o0": "An option.",
+                  "o1": "An option.",
+                  "o2": "An option.",
+                  "o3": "An option.",
+                  "o4": "An option.",
+                  "o5": "An option.",
+                  "o6": "An option.",
+                  "o7": "An option.",
+                  "o8": "An option.",
+                  "o9": "An option.",
+                  "o10": "An option.",
+                  "o11": "An option.",
+                  "o12": "An option.",
+                  "o13": "An option.",
+                  "o14": "An option.",
+                  "o15": "An option.",
+                  "o16": "An option.",
+                  "o17": "An option.",
+                  "o18": "An option.",
+                  "o19": "An option.",
+                  "o20": "An option.",
+                  "o21": "An option.",
+                  "o22": "An option.",
+                  "o23": "An option.",
+                  "o24": "An option.",
+                  "o25": "An option.",
+                  "o26": "An option.",
+                  "o27": "An option.",
+                  "o28": "An option.",
+                  "o29": "An option.",
+                  "o30": "An option.",
+                  "o31": "An option.",
+                  "o32": "An option.",
+                  "o33": "An option.",
+                  "o34": "An option.",
+                  "o35": "An option.",
+                  "o36": "An option.",
+                  "o37": "An option.",
+                  "o38": "An option.",
+                  "o39": "An option.",
+                  "o40": "An option.",
+                  "o41": "An option.",
+                  "o42": "An option.",
+                  "o43": "An option.",
+                  "o44": "An option.",
+                  "o45": "An option.",
+                  "o46": "An option.",
+                  "o47": "An option.",
+                  "o48": "An option.",
+                  "o49": "An option.",
+                  "o50": "An option.",
+                  "o51": "An option.",
+                  "o52": "An option.",
+                  "o53": "An option.",
+                  "o54": "An option.",
+                  "o55": "An option.",
+                  "o56": "An option.",
+                  "o57": "An option.",
+                  "o58": "An option.",
+                  "o59": "An option.",
+                  "o60": "An option.",
+                  "o61": "An option.",
+                  "o62": "An option.",
+                  "o63": "An option.",
+                  "o64": "An option.",
+                  "o65": "An option.",
+                  "o66": "An option.",
+                  "o67": "An option.",
+                  "o68": "An option.",
+                  "o69": "An option.",
+                  "o70": "An option.",
+                  "o71": "An option.",
+                  "o72": "An option.",
+                  "o73": "An option.",
+                  "o74": "An option.",
+                  "o75": "An option.",
+                  "o76": "An option.",
+                  "o77": "An option.",
+                  "o78": "An option.",
+                  "o79": "An option.",
+                  "o80": "An option.",
+                  "o81": "An option.",
+                  "o82": "An option.",
+                  "o83": "An option.",
+                  "o84": "An option.",
+                  "o85": "An option.",
+                  "o86": "An option.",
+                  "o87": "An option.",
+                  "o88": "An option.",
+                  "o89": "An option.",
+                  "o90": "An option.",
+                  "o91": "An option.",
+                  "o92": "An option.",
+                  "o93": "An option.",
+                  "o94": "An option.",
+                  "o95": "An option.",
+                  "o96": "An option.",
+                  "o97": "An option.",
+                  "o98": "An option.",
+                  "o99": "An option.",
+                  "o100": "An option.",
+                  "o101": "An option.",
+                  "o102": "An option.",
+                  "o103": "An option.",
+                  "o104": "An option.",
+                  "o105": "An option.",
+                  "o106": "An option.",
+                  "o107": "An option.",
+                  "o108": "An option.",
+                  "o109": "An option.",
+                  "o110": "An option.",
+                  "o111": "An option.",
+                  "o112": "An option.",
+                  "o113": "An option.",
+                  "o114": "An option.",
+                  "o115": "An option.",
+                  "o116": "An option.",
+                  "o117": "An option.",
+                  "o118": "An option.",
+                  "o119": "An option.",
+                  "o120": "An option.",
+                  "o121": "An option.",
+                  "o122": "An option.",
+                  "o123": "An option.",
+                  "o124": "An option.",
+                  "o125": "An option.",
+                  "o126": "An option.",
+                  "o127": "An option.",
+                  "o128": "An option.",
+                  "o129": "An option.",
+                  "o130": "An option.",
+                  "o131": "An option.",
+                  "o132": "An option.",
+                  "o133": "An option.",
+                  "o134": "An option.",
+                  "o135": "An option.",
+                  "o136": "An option.",
+                  "o137": "An option.",
+                  "o138": "An option.",
+                  "o139": "An option.",
+                  "o140": "An option.",
+                  "o141": "An option.",
+                  "o142": "An option.",
+                  "o143": "An option.",
+                  "o144": "An option.",
+                  "o145": "An option.",
+                  "o146": "An option.",
+                  "o147": "An option.",
+                  "o148": "An option.",
+                  "o149": "An option.",
+                  "o150": "An option.",
+                  "o151": "An option.",
+                  "o152": "An option.",
+                  "o153": "An option.",
+                  "o154": "An option.",
+                  "o155": "An option.",
+                  "o156": "An option.",
+                  "o157": "An option.",
+                  "o158": "An option.",
+                  "o159": "An option.",
+                  "o160": "An option.",
+                  "o161": "An option.",
+                  "o162": "An option.",
+                  "o163": "An option.",
+                  "o164": "An option.",
+                  "o165": "An option.",
+                  "o166": "An option.",
+                  "o167": "An option.",
+                  "o168": "An option.",
+                  "o169": "An option.",
+                  "o170": "An option.",
+                  "o171": "An option.",
+                  "o172": "An option.",
+                  "o173": "An option.",
+                  "o174": "An option.",
+                  "o175": "An option.",
+                  "o176": "An option.",
+                  "o177": "An option.",
+                  "o178": "An option.",
+                  "o179": "An option.",
+                  "o180": "An option.",
+                  "o181": "An option.",
+                  "o182": "An option.",
+                  "o183": "An option.",
+                  "o184": "An option.",
+                  "o185": "An option.",
+                  "o186": "An option.",
+                  "o187": "An option.",
+                  "o188": "An option.",
+                  "o189": "An option.",
+                  "o190": "An option.",
+                  "o191": "An option.",
+                  "o192": "An option.",
+                  "o193": "An option.",
+                  "o194": "An option.",
+                  "o195": "An option.",
+                  "o196": "An option.",
+                  "o197": "An option.",
+                  "o198": "An option.",
+                  "o199": "An option.",
+                  "o200": "An option.",
+                  "o201": "An option.",
+                  "o202": "An option.",
+                  "o203": "An option.",
+                  "o204": "An option.",
+                  "o205": "An option.",
+                  "o206": "An option.",
+                  "o207": "An option.",
+                  "o208": "An option.",
+                  "o209": "An option.",
+                  "o210": "An option.",
+                  "o211": "An option.",
+                  "o212": "An option.",
+                  "o213": "An option.",
+                  "o214": "An option.",
+                  "o215": "An option.",
+                  "o216": "An option.",
+                  "o217": "An option.",
+                  "o218": "An option.",
+                  "o219": "An option.",
+                  "o220": "An option.",
+                  "o221": "An option.",
+                  "o222": "An option.",
+                  "o223": "An option.",
+                  "o224": "An option.",
+                  "o225": "An option.",
+                  "o226": "An option.",
+                  "o227": "An option.",
+                  "o228": "An option.",
+                  "o229": "An option.",
+                  "o230": "An option.",
+                  "o231": "An option.",
+                  "o232": "An option.",
+                  "o233": "An option.",
+                  "o234": "An option.",
+                  "o235": "An option.",
+                  "o236": "An option.",
+                  "o237": "An option.",
+                  "o238": "An option.",
+                  "o239": "An option.",
+                  "o240": "An option.",
+                  "o241": "An option.",
+                  "o242": "An option.",
+                  "o243": "An option.",
+                  "o244": "An option.",
+                  "o245": "An option.",
+                  "o246": "An option.",
+                  "o247": "An option.",
+                  "o248": "An option.",
+                  "o249": "An option.",
+                  "o250": "An option.",
+                  "o251": "An option.",
+                  "o252": "An option.",
+                  "o253": "An option.",
+                  "o254": "An option.",
+                  "o255": "An option."
+                }
+              }
+            }
+          },
+          "param": "questions"
+        },
+        {
+          "name": "a choice with one option",
+          "request": {
+            "model": "triage",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": {
+              "x": {
+                "type": "choice",
+                "instructions": "Pick.",
+                "criteria": {
+                  "only": "The one."
+                }
+              }
+            }
+          },
+          "param": "questions"
+        },
+        {
+          "name": "a score with 11 levels",
+          "request": {
+            "model": "triage",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": {
+              "x": {
+                "type": "score",
+                "instructions": "Rate.",
+                "criteria": [
+                  "0",
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6",
+                  "7",
+                  "8",
+                  "9",
+                  "10"
+                ]
+              }
+            }
+          },
+          "param": "questions"
+        },
+        {
+          "name": "another alias",
+          "request": {
+            "model": "router",
+            "state": "Help! My payouts have been failing for 3 days.",
+            "questions": {
+              "department": {
+                "type": "choice",
+                "instructions": "Which team should handle this?",
+                "criteria": {
+                  "billing": "Payments, refunds",
+                  "technical": "Bugs, outages"
+                }
+              },
+              "refund_requested": {
+                "type": "noul",
+                "instructions": "Does the customer ask for money back?"
+              },
+              "severity": {
+                "type": "score",
+                "instructions": "How severe?",
+                "criteria": ["Cosmetic", "Degraded", "Blocking"]
+              }
+            }
+          },
+          "param": "model"
+        },
+        {
+          "name": "a remote image",
+          "request": {
+            "model": "triage",
+            "state": [
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "https://example.org/a.png"
+                }
+              }
+            ],
+            "questions": {
+              "test": {
+                "type": "noul",
+                "instructions": "Does it match?"
+              }
+            }
+          },
+          "param": "state"
+        },
+        {
+          "name": "missing video data",
+          "request": {
+            "model": "triage",
+            "state": [
+              {
+                "type": "video_url"
+              }
+            ],
+            "questions": {
+              "test": {
+                "type": "noul",
+                "instructions": "Does it match?"
+              }
+            }
+          },
+          "param": "state"
+        },
+        {
+          "name": "remote audio",
+          "request": {
+            "model": "triage",
+            "state": [
+              {
+                "type": "input_audio",
+                "input_audio": {
+                  "data": "https://example.org/audio",
+                  "format": "mp3"
+                }
+              }
+            ],
+            "questions": {
+              "test": {
+                "type": "noul",
+                "instructions": "Does it match?"
+              }
+            }
+          },
+          "param": "state"
+        }
+      ]
+    }
+  ],
+  "notInProfile": [
+    {
+      "name": "the document is not an object",
+      "document": "A JSON Schema document",
+      "keyword": "the root"
+    },
+    {
+      "name": "no $schema",
+      "document": {
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        }
+      },
+      "keyword": "$schema"
+    },
+    {
+      "name": "another dialect",
+      "document": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        }
+      },
+      "keyword": "$schema"
+    },
+    {
+      "name": "the root is an array schema",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "array",
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "items": {
+          "type": "string"
+        }
+      },
+      "keyword": "type"
+    },
+    {
+      "name": "the root has no type",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        }
+      },
+      "keyword": "type"
+    },
+    {
+      "name": "the root has no properties",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object"
+      },
+      "keyword": "properties"
+    },
+    {
+      "name": "$ref and $defs",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "model": {
+            "$ref": "#/$defs/alias"
+          }
+        },
+        "$defs": {
+          "alias": {
+            "const": "art"
+          }
+        }
+      },
+      "keyword": "$ref"
+    },
+    {
+      "name": "oneOf",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "oneOf": [
+              {
+                "const": "auto"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      "keyword": "oneOf"
+    },
+    {
+      "name": "if and then",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "if": {
+          "properties": {
+            "background": {
+              "const": "transparent"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "output_format": {
+              "enum": ["png", "webp"]
+            }
+          }
+        }
+      },
+      "keyword": "if"
+    },
+    {
+      "name": "format",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "keyword": "format"
+    },
+    {
+      "name": "exclusiveMinimum, in a nested schema",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        }
+      },
+      "keyword": "exclusiveMinimum"
+    },
+    {
+      "name": "a list of types",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": ["integer", "null"]
+          }
+        }
+      },
+      "keyword": "type"
+    },
+    {
+      "name": "$schema in a nested schema",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "n": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "integer"
+          }
+        }
+      },
+      "keyword": "$schema"
+    },
+    {
+      "name": "a pattern that is not a regular expression",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string",
+            "pattern": "^[0-9+x$"
+          }
+        }
+      },
+      "keyword": "pattern"
+    },
+    {
+      "name": "a required field that properties does not describe",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt", "images"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        }
+      },
+      "keyword": "required"
+    },
+    {
+      "name": "a required name that properties has only by inheritance (toString)",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "toString"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        }
+      },
+      "keyword": "required"
+    },
+    {
+      "name": "a name twice in required",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt", "model"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        }
+      },
+      "keyword": "required"
+    },
+    {
+      "name": "an empty enum",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "enum": []
+          }
+        }
+      },
+      "keyword": "enum"
+    },
+    {
+      "name": "an empty anyOf",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "anyOf": []
+          }
+        }
+      },
+      "keyword": "anyOf"
+    },
+    {
+      "name": "a maxLength that is not a whole number",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 10.5
+          }
+        }
+      },
+      "keyword": "maxLength"
+    },
+    {
+      "name": "additionalProperties given as a schema with a keyword outside the profile",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        }
+      },
+      "keyword": "format"
+    },
+    {
+      "name": "patternProperties",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "patternProperties": {
+              "^[a-z]+$": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "keyword": "patternProperties"
+    },
+    {
+      "name": "a maxProperties that is not a whole number",
+      "document": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["model", "prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "const": "art"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 2.5
+          }
+        }
+      },
+      "keyword": "maxProperties"
+    }
+  ]
+}

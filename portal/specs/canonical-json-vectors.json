@@ -1,0 +1,47 @@
+[
+  {
+    "value": {
+      "2": 2,
+      "10": 10
+    },
+    "canonical": "{\"10\":10,\"2\":2}",
+    "digest": "sha256:5355e5c9c48ddb40379a8a11e74e08cf4c2a364f10bf4b2324e32d5d20489385"
+  },
+  {
+    "value": [1.0, -0.0, 1e-7, 1e21, 1e20, 1e-6],
+    "canonical": "[1,0,1e-7,1e+21,100000000000000000000,0.000001]",
+    "digest": "sha256:90db65cb406a4c0e5d7810adfc6b8fc89a4fcf979d531b72fed7f86b06ac6dd0"
+  },
+  {
+    "value": {
+      "": 1,
+      "😀": 2,
+      "é": "\n\\\""
+    },
+    "canonical": "{\"é\":\"\\n\\\\\\\"\",\"😀\":2,\"\":1}",
+    "digest": "sha256:e872ec48fe33a59b2f24cd72cd53ddf68d8da6b096fcfe4d8cc660023b55a1d2"
+  },
+  {
+    "value": {
+      "type": "cancel",
+      "turnId": "t"
+    },
+    "canonical": "{\"turnId\":\"t\",\"type\":\"cancel\"}",
+    "digest": "sha256:6765d1e26970401e1d2679492d84bcd674cfc8756269beabab98518b968a7bb2"
+  },
+  {
+    "value": {
+      "a": null,
+      "b": [
+        true,
+        false,
+        {
+          "z": 1,
+          "a": 2
+        }
+      ]
+    },
+    "canonical": "{\"a\":null,\"b\":[true,false,{\"a\":2,\"z\":1}]}",
+    "digest": "sha256:6135cf1da074ad3c712833b9f0acf319e0db7cc4491fdb4c669fe7a1679af667"
+  }
+]

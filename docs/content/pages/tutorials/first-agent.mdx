@@ -1,0 +1,116 @@
+---
+title: Create your first agent
+description: Create an agent, run it on your machine, and get a reply from it.
+---
+
+By the end of this page you will have an agent of your own, running on your machine and answering you. It takes about ten minutes.
+
+This is the first tutorial. Each one adds a single idea:
+
+1. **Create your first agent** (this page).
+2. [Make it smart](./model.mdx): how it uses a model.
+3. [Let it do things](./permissions.mdx): permissions and tools.
+4. [Give it a world](./scene.mdx): a scene, so it has its own interface.
+
+To run a Portal agent on your own server instead of packaging an `.axe` file, see [Host a remote agent](./remote-agent.mdx).
+
+## Before you start
+
+You need:
+
+- **The `aex` command**, from the `@5d-tech/aex-cli` package. Follow [Getting started](../getting-started.mdx) if `aex --version` doesn't work yet.
+- **Model access.** Choose a [PIC profile](../cli/architecture.mdx). You can sign in to Agency, configure your own providers or connect an existing PIC implementation.
+- **Node.js 22 or later,** with npm.
+
+You don't need Bun or Docker. `aex` brings its own virtual machine, which is tested on Apple silicon Macs.
+
+## Create the agent
+
+```sh
+aex init my-agent
+cd my-agent
+npm install
+```
+
+`aex init` lists the files it created. Keep the folder anywhere you like.
+
+You now have a small project. Two files matter for now:
+
+- `src/agent.ts` is the agent. In under a hundred lines, it takes each message, calls the model once, and sends back the answer.
+- `agent.json` is the manifest. It names the agent, says what it needs from its host, and gives the command that starts it.
+
+`package.json` names the SDK packages, `@portal-protocol/core` and `@5d-tech/agent-core`, at exact versions from npm, so everyone builds with the same versions. `README.md` describes every file.
+
+## Build it
+
+```sh
+npm run build
+```
+
+This writes `dist/agent.js`, the one file that runs, and prints its size. `agent.json` starts that file, so build again after every change to the code.
+
+## Sign in
+
+To run the starter entirely on your computer, continue with [Run an agent offline with Ollama](./ollama.mdx). You can skip sign-in.
+
+If you already have a working profile, select it with `aex pic use <name>` and skip to [Get a reply](#get-a-reply). For the default Agency profile, sign in with the command below. To use your own providers instead, run `aex setup`, accept the prompt to make the new profile your default and skip to [Get a reply](#get-a-reply).
+
+```sh
+aex login
+```
+
+This opens your browser to sign in to Agency. On a machine with no browser, use `aex login --no-browser`. To check that it worked, run `aex whoami`, which prints your handle.
+
+## Get a reply
+
+```sh
+aex run .
+```
+
+`aex` starts your agent in a small virtual machine on your computer. Then it opens a chat with the agent in the terminal. The first run downloads the machine's image from `ghcr.io`, so it takes longer than later runs.
+
+When the chat opens, type hello and press Enter.
+
+The answer comes from your agent. Your message went to the program in `src/agent.ts`, the program called a model through your selected profile, and it sent you what the model said.
+
+Press Ctrl+C twice to stop.
+
+## Make it yours
+
+Open `src/agent.ts` and find this line:
+
+```ts
+const SYSTEM = "You are a helpful assistant. Answer briefly.";
+```
+
+Change it to anything you like:
+
+```ts
+const SYSTEM = "You are a ship's cat. Answer briefly, and mention fish.";
+```
+
+Stop the agent if it is still running. Then build and run again:
+
+```sh
+npm run build
+aex run .
+```
+
+Say hello again. The same model now answers as a different agent, because your program told it who to be. The model supplies the words, and your program decides everything else. [What is an agent?](../concepts/what-is-an-agent.mdx) explains the parts.
+
+## If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| `aex: command not found` | Add npm's global `bin` folder to your `PATH` (`$(npm prefix -g)/bin` on macOS and Linux), then open a new terminal. |
+| The run stops with a sign-in error | Check `aex pic list`. For Agency, run `aex login` and verify with `aex whoami`. For local providers, run `aex setup` or select an existing profile with `aex pic use <name>`. |
+| The run cannot find `dist/agent.js` | Run `npm run build` in the agent's folder. |
+| The first run seems stuck | It is downloading the image. Give it a few minutes on a slow connection. |
+| Your change to `SYSTEM` has no effect | Build again before you run. |
+
+`aex doctor` checks your setup.
+
+## Next
+
+- [Make it smart](./model.mdx): see how your agent uses the model, and shape what it knows.
+- [Use your own model](../cli/own-model.mdx) if you'd like to run against another provider or a local model.

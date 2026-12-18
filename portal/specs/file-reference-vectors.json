@@ -1,0 +1,1327 @@
+{
+  "description": "Shared vectors for session files in portal.v1 (Portal.md, \"Files\"). `paths`: file paths and whether each is valid. `parse`: `files:` references; a valid one parses to `path` (decoded) and an optional `sha256` pin, and `canonical` is its canonical form; an invalid one parses to nothing. `format`: a path and an optional pin, and the canonical reference that formatting writes. `resolve`: references resolved against `events` for a holding event at `sequence`; only events with a lower sequence count. `result` is the fileAdded version (`path`, `sha256`, `size`, `mimeType`, and the event's `sequence`), or null for a broken reference. A group with `cut` also holds for an engine restored from a cut seed: it builds its checkpoint file state from the events at or before `cut` (\"Resolution\"), holds only the later events, and MUST give the same `result` for every case. `textReferences`: plain text and the references a reader finds in it, in order (\"References in plain text\"); each is the matched `text`, its decoded `path`, and its `sha256` pin when it has one. `uploadNames`: the query of an upload request (without the `?`) and the last path segment that it gives (\"Upload names\"). `valid: false` is `400 invalid-request`; `segment: null` means the name gives no segment, so the agent chooses one.",
+  "paths": [
+    {
+      "name": "one segment",
+      "path": "a.png",
+      "valid": true
+    },
+    {
+      "name": "nested folders",
+      "path": "renders/2026/clip.mp4",
+      "valid": true
+    },
+    {
+      "name": "a space and punctuation",
+      "path": "uploads/Quarterly Report (final).pdf",
+      "valid": true
+    },
+    {
+      "name": "case is kept",
+      "path": "Renders/Clip.MP4",
+      "valid": true
+    },
+    {
+      "name": "another script",
+      "path": "日本語/ファイル.txt",
+      "valid": true
+    },
+    {
+      "name": "a segment that starts with dots",
+      "path": "..a/.hidden",
+      "valid": true
+    },
+    {
+      "name": "percent, question mark, and hash are plain characters",
+      "path": "a%b?c#d.txt",
+      "valid": true
+    },
+    {
+      "name": "1,024 bytes",
+      "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true
+    },
+    {
+      "name": "1,025 bytes",
+      "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "name": "1,025 bytes with a two-byte character",
+      "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaé",
+      "valid": false
+    },
+    {
+      "name": "empty",
+      "path": "",
+      "valid": false
+    },
+    {
+      "name": "a leading slash",
+      "path": "/a.png",
+      "valid": false
+    },
+    {
+      "name": "a trailing slash",
+      "path": "renders/",
+      "valid": false
+    },
+    {
+      "name": "an empty segment",
+      "path": "a//b.png",
+      "valid": false
+    },
+    {
+      "name": "a dot segment",
+      "path": "a/./b.png",
+      "valid": false
+    },
+    {
+      "name": "a dot-dot segment",
+      "path": "a/../b.png",
+      "valid": false
+    },
+    {
+      "name": "only dot-dot",
+      "path": "..",
+      "valid": false
+    },
+    {
+      "name": "a backslash",
+      "path": "a\\b.png",
+      "valid": false
+    },
+    {
+      "name": "U+0000",
+      "path": "a\u0000b",
+      "valid": false
+    },
+    {
+      "name": "a newline",
+      "path": "a\nb",
+      "valid": false
+    },
+    {
+      "name": "U+007F",
+      "path": "ab",
+      "valid": false
+    },
+    {
+      "name": "U+0085 (a C1 control)",
+      "path": "ab",
+      "valid": false
+    }
+  ],
+  "parse": [
+    {
+      "name": "a plain path",
+      "reference": "files:renders/clip.mp4",
+      "valid": true,
+      "path": "renders/clip.mp4",
+      "canonical": "files:renders/clip.mp4"
+    },
+    {
+      "name": "case is kept",
+      "reference": "files:Renders/Clip.MP4",
+      "valid": true,
+      "path": "Renders/Clip.MP4",
+      "canonical": "files:Renders/Clip.MP4"
+    },
+    {
+      "name": "an encoded space",
+      "reference": "files:uploads/Quarterly%20Report.pdf",
+      "valid": true,
+      "path": "uploads/Quarterly Report.pdf",
+      "canonical": "files:uploads/Quarterly%20Report.pdf"
+    },
+    {
+      "name": "lowercase hex digits decode; the canonical form uses uppercase",
+      "reference": "files:a%c3%a9.txt",
+      "valid": true,
+      "path": "aé.txt",
+      "canonical": "files:a%C3%A9.txt"
+    },
+    {
+      "name": "an encoded unreserved character decodes",
+      "reference": "files:%72enders/clip.mp4",
+      "valid": true,
+      "path": "renders/clip.mp4",
+      "canonical": "files:renders/clip.mp4"
+    },
+    {
+      "name": "a pin",
+      "reference": "files:renders/clip.mp4?sha256=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d",
+      "valid": true,
+      "path": "renders/clip.mp4",
+      "sha256": "67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d",
+      "canonical": "files:renders/clip.mp4?sha256=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d"
+    },
+    {
+      "name": "sub-delimiters may be raw",
+      "reference": "files:a(1)!.png",
+      "valid": true,
+      "path": "a(1)!.png",
+      "canonical": "files:a%281%29%21.png"
+    },
+    {
+      "name": "colon and at sign may be raw",
+      "reference": "files:a:b@c.txt",
+      "valid": true,
+      "path": "a:b@c.txt",
+      "canonical": "files:a%3Ab%40c.txt"
+    },
+    {
+      "name": "an encoded question mark",
+      "reference": "files:a%3Fb.txt",
+      "valid": true,
+      "path": "a?b.txt",
+      "canonical": "files:a%3Fb.txt"
+    },
+    {
+      "name": "an encoded hash",
+      "reference": "files:a%23b.txt",
+      "valid": true,
+      "path": "a#b.txt",
+      "canonical": "files:a%23b.txt"
+    },
+    {
+      "name": "an encoded percent sign",
+      "reference": "files:a%25b.txt",
+      "valid": true,
+      "path": "a%b.txt",
+      "canonical": "files:a%25b.txt"
+    },
+    {
+      "name": "another script, encoded",
+      "reference": "files:%E6%97%A5%E6%9C%AC.txt",
+      "valid": true,
+      "path": "日本.txt",
+      "canonical": "files:%E6%97%A5%E6%9C%AC.txt"
+    },
+    {
+      "name": "a segment that starts with dots",
+      "reference": "files:..a/b",
+      "valid": true,
+      "path": "..a/b",
+      "canonical": "files:..a/b"
+    },
+    {
+      "name": "tilde, dash, and underscore are raw",
+      "reference": "files:~x/a_b-c.txt",
+      "valid": true,
+      "path": "~x/a_b-c.txt",
+      "canonical": "files:~x/a_b-c.txt"
+    },
+    {
+      "name": "an uppercase scheme",
+      "reference": "FILES:a.png",
+      "valid": false
+    },
+    {
+      "name": "a mixed-case scheme",
+      "reference": "Files:a.png",
+      "valid": false
+    },
+    {
+      "name": "a leading space",
+      "reference": " files:a.png",
+      "valid": false
+    },
+    {
+      "name": "the file scheme",
+      "reference": "file:a.png",
+      "valid": false
+    },
+    {
+      "name": "a file URL",
+      "reference": "file:///a.png",
+      "valid": false
+    },
+    {
+      "name": "an authority",
+      "reference": "files://x",
+      "valid": false
+    },
+    {
+      "name": "an authority with a path",
+      "reference": "files://renders/clip.mp4",
+      "valid": false
+    },
+    {
+      "name": "an absolute path",
+      "reference": "files:/a.png",
+      "valid": false
+    },
+    {
+      "name": "no path",
+      "reference": "files:",
+      "valid": false
+    },
+    {
+      "name": "only a pin",
+      "reference": "files:?sha256=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d",
+      "valid": false
+    },
+    {
+      "name": "a trailing slash",
+      "reference": "files:renders/",
+      "valid": false
+    },
+    {
+      "name": "an empty segment",
+      "reference": "files:a//b.png",
+      "valid": false
+    },
+    {
+      "name": "a dot segment",
+      "reference": "files:a/./b.png",
+      "valid": false
+    },
+    {
+      "name": "a dot-dot segment",
+      "reference": "files:a/../b.png",
+      "valid": false
+    },
+    {
+      "name": "only dot-dot",
+      "reference": "files:..",
+      "valid": false
+    },
+    {
+      "name": "an encoded dot-dot segment",
+      "reference": "files:%2E%2E/b.png",
+      "valid": false
+    },
+    {
+      "name": "an encoded dot segment, lowercase hex",
+      "reference": "files:a/%2e/b.png",
+      "valid": false
+    },
+    {
+      "name": "an encoded slash",
+      "reference": "files:a%2Fb.png",
+      "valid": false
+    },
+    {
+      "name": "an encoded backslash",
+      "reference": "files:a%5Cb.png",
+      "valid": false
+    },
+    {
+      "name": "an encoded U+0000",
+      "reference": "files:a%00b",
+      "valid": false
+    },
+    {
+      "name": "an encoded newline",
+      "reference": "files:a%0Ab",
+      "valid": false
+    },
+    {
+      "name": "a raw space",
+      "reference": "files:a b.png",
+      "valid": false
+    },
+    {
+      "name": "a raw backslash",
+      "reference": "files:a\\b.png",
+      "valid": false
+    },
+    {
+      "name": "a raw non-ASCII character",
+      "reference": "files:日本.txt",
+      "valid": false
+    },
+    {
+      "name": "a raw double quote",
+      "reference": "files:a\"b",
+      "valid": false
+    },
+    {
+      "name": "a bad escape",
+      "reference": "files:a%zz.png",
+      "valid": false
+    },
+    {
+      "name": "a short escape",
+      "reference": "files:a%2",
+      "valid": false
+    },
+    {
+      "name": "bytes that are not UTF-8",
+      "reference": "files:a%FF.png",
+      "valid": false
+    },
+    {
+      "name": "a pin with uppercase hex",
+      "reference": "files:a.png?sha256=67905AD3CC2DD52B1F5F6A6D2814DE0396618B29B4238B9AF5207AEB69936E6D",
+      "valid": false
+    },
+    {
+      "name": "a pin with 63 digits",
+      "reference": "files:a.png?sha256=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6",
+      "valid": false
+    },
+    {
+      "name": "another query key",
+      "reference": "files:a.png?sha=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d",
+      "valid": false
+    },
+    {
+      "name": "a pin and another parameter",
+      "reference": "files:a.png?sha256=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d&x=1",
+      "valid": false
+    },
+    {
+      "name": "an empty query",
+      "reference": "files:a.png?",
+      "valid": false
+    },
+    {
+      "name": "a fragment",
+      "reference": "files:a.png#top",
+      "valid": false
+    },
+    {
+      "name": "a pin and a fragment",
+      "reference": "files:a.png?sha256=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d#top",
+      "valid": false
+    },
+    {
+      "name": "1,025 decoded bytes",
+      "reference": "files:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "name": "an encoded overlong slash",
+      "reference": "files:a%C0%AFb",
+      "valid": false
+    },
+    {
+      "name": "an encoded surrogate",
+      "reference": "files:a%ED%A0%80b",
+      "valid": false
+    },
+    {
+      "name": "an encoded C1 control",
+      "reference": "files:a%C2%85b",
+      "valid": false
+    },
+    {
+      "name": "an encoded U+007F",
+      "reference": "files:a%7Fb",
+      "valid": false
+    }
+  ],
+  "format": [
+    {
+      "name": "unreserved characters stay",
+      "path": "renders/clip_01-a~.mp4",
+      "reference": "files:renders/clip_01-a~.mp4"
+    },
+    {
+      "name": "a space",
+      "path": "uploads/Quarterly Report.pdf",
+      "reference": "files:uploads/Quarterly%20Report.pdf"
+    },
+    {
+      "name": "sub-delimiters are encoded",
+      "path": "a(1)!.png",
+      "reference": "files:a%281%29%21.png"
+    },
+    {
+      "name": "non-ASCII as uppercase UTF-8 escapes",
+      "path": "aé.txt",
+      "reference": "files:a%C3%A9.txt"
+    },
+    {
+      "name": "percent, question mark, and hash",
+      "path": "a%b?c#d.txt",
+      "reference": "files:a%25b%3Fc%23d.txt"
+    },
+    {
+      "name": "a pin",
+      "path": "renders/clip.mp4",
+      "sha256": "67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d",
+      "reference": "files:renders/clip.mp4?sha256=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d"
+    }
+  ],
+  "resolve": [
+    {
+      "name": "rewrites, removals, and pins",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "sender": {
+            "kind": "agent"
+          },
+          "payload": {
+            "type": "fileAdded",
+            "path": "renders/a.png",
+            "sha256": "0fe2dc495dd18a4628b48f3b106f798a406f64581c4ac1a6bcf9f994eb434a79",
+            "size": 4,
+            "mimeType": "image/png"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "commandId": "c-1",
+          "sender": {
+            "kind": "user"
+          },
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "addFile",
+              "path": "uploads/q3.pdf",
+              "sha256": "9367142eb37962b67b728c031f3d3513363c1fe37898161b2af3a5691e4ce4a1"
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "sender": {
+            "kind": "user"
+          },
+          "payload": {
+            "type": "fileAdded",
+            "path": "uploads/q3.pdf",
+            "sha256": "9367142eb37962b67b728c031f3d3513363c1fe37898161b2af3a5691e4ce4a1",
+            "size": 5,
+            "mimeType": "application/pdf"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "sender": {
+            "kind": "agent"
+          },
+          "payload": {
+            "type": "fileAdded",
+            "path": "renders/a.png",
+            "sha256": "fecd7d609c420057383ed4d99c70a7e0d00b916e547d6f34a40528a202c0b767",
+            "size": 4,
+            "mimeType": "image/png"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "commandId": "c-2",
+          "sender": {
+            "kind": "user"
+          },
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "removeFile",
+              "path": "uploads/q3.pdf"
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "sender": {
+            "kind": "user"
+          },
+          "payload": {
+            "type": "fileRemoved",
+            "path": "uploads/q3.pdf"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 7,
+          "commandId": "c-3",
+          "sender": {
+            "kind": "user"
+          },
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "addFile",
+              "path": "uploads/q3.pdf",
+              "sha256": "520185186c044c0eac7792bb5576fead2c559700075f9b111e37377c398b1893"
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 8,
+          "sender": {
+            "kind": "user"
+          },
+          "payload": {
+            "type": "fileAdded",
+            "path": "uploads/q3.pdf",
+            "sha256": "520185186c044c0eac7792bb5576fead2c559700075f9b111e37377c398b1893",
+            "size": 5,
+            "mimeType": "application/pdf"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 9,
+          "sender": {
+            "kind": "agent"
+          },
+          "payload": {
+            "type": "fileRemoved",
+            "path": "renders/a.png"
+          }
+        }
+      ],
+      "cases": [
+        {
+          "name": "the announcing event itself does not see the file",
+          "sequence": 1,
+          "reference": "files:renders/a.png",
+          "result": null
+        },
+        {
+          "name": "the first version",
+          "sequence": 2,
+          "reference": "files:renders/a.png",
+          "result": {
+            "path": "renders/a.png",
+            "sha256": "0fe2dc495dd18a4628b48f3b106f798a406f64581c4ac1a6bcf9f994eb434a79",
+            "size": 4,
+            "mimeType": "image/png",
+            "sequence": 1
+          }
+        },
+        {
+          "name": "an event before a rewrite keeps the old version",
+          "sequence": 4,
+          "reference": "files:renders/a.png",
+          "result": {
+            "path": "renders/a.png",
+            "sha256": "0fe2dc495dd18a4628b48f3b106f798a406f64581c4ac1a6bcf9f994eb434a79",
+            "size": 4,
+            "mimeType": "image/png",
+            "sequence": 1
+          }
+        },
+        {
+          "name": "an event after a rewrite gets the new version",
+          "sequence": 5,
+          "reference": "files:renders/a.png",
+          "result": {
+            "path": "renders/a.png",
+            "sha256": "fecd7d609c420057383ed4d99c70a7e0d00b916e547d6f34a40528a202c0b767",
+            "size": 4,
+            "mimeType": "image/png",
+            "sequence": 4
+          }
+        },
+        {
+          "name": "a pin to the old version after a rewrite",
+          "sequence": 5,
+          "reference": "files:renders/a.png?sha256=0fe2dc495dd18a4628b48f3b106f798a406f64581c4ac1a6bcf9f994eb434a79",
+          "result": {
+            "path": "renders/a.png",
+            "sha256": "0fe2dc495dd18a4628b48f3b106f798a406f64581c4ac1a6bcf9f994eb434a79",
+            "size": 4,
+            "mimeType": "image/png",
+            "sequence": 1
+          }
+        },
+        {
+          "name": "a pin to a version announced later",
+          "sequence": 3,
+          "reference": "files:renders/a.png?sha256=fecd7d609c420057383ed4d99c70a7e0d00b916e547d6f34a40528a202c0b767",
+          "result": null
+        },
+        {
+          "name": "a pin to a version never announced",
+          "sequence": 5,
+          "reference": "files:renders/a.png?sha256=d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa",
+          "result": null
+        },
+        {
+          "name": "an upload after its addFile",
+          "sequence": 4,
+          "reference": "files:uploads/q3.pdf",
+          "result": {
+            "path": "uploads/q3.pdf",
+            "sha256": "9367142eb37962b67b728c031f3d3513363c1fe37898161b2af3a5691e4ce4a1",
+            "size": 5,
+            "mimeType": "application/pdf",
+            "sequence": 3
+          }
+        },
+        {
+          "name": "an upload after its removal",
+          "sequence": 7,
+          "reference": "files:uploads/q3.pdf",
+          "result": null
+        },
+        {
+          "name": "a pin to a version from before a removal",
+          "sequence": 9,
+          "reference": "files:uploads/q3.pdf?sha256=9367142eb37962b67b728c031f3d3513363c1fe37898161b2af3a5691e4ce4a1",
+          "result": null
+        },
+        {
+          "name": "a path added again after a removal",
+          "sequence": 9,
+          "reference": "files:uploads/q3.pdf",
+          "result": {
+            "path": "uploads/q3.pdf",
+            "sha256": "520185186c044c0eac7792bb5576fead2c559700075f9b111e37377c398b1893",
+            "size": 5,
+            "mimeType": "application/pdf",
+            "sequence": 8
+          }
+        },
+        {
+          "name": "an agent file before its removal",
+          "sequence": 9,
+          "reference": "files:renders/a.png",
+          "result": {
+            "path": "renders/a.png",
+            "sha256": "fecd7d609c420057383ed4d99c70a7e0d00b916e547d6f34a40528a202c0b767",
+            "size": 4,
+            "mimeType": "image/png",
+            "sequence": 4
+          }
+        },
+        {
+          "name": "an agent file after its removal",
+          "sequence": 10,
+          "reference": "files:renders/a.png",
+          "result": null
+        },
+        {
+          "name": "a path never announced",
+          "sequence": 10,
+          "reference": "files:renders/b.png",
+          "result": null
+        },
+        {
+          "name": "paths are case-sensitive",
+          "sequence": 5,
+          "reference": "files:Renders/a.png",
+          "result": null
+        },
+        {
+          "name": "the encoding of the path does not matter",
+          "sequence": 5,
+          "reference": "files:renders/%61.png",
+          "result": {
+            "path": "renders/a.png",
+            "sha256": "fecd7d609c420057383ed4d99c70a7e0d00b916e547d6f34a40528a202c0b767",
+            "size": 4,
+            "mimeType": "image/png",
+            "sequence": 4
+          }
+        },
+        {
+          "name": "a command not yet accepted resolves at the end of the log",
+          "sequence": 10,
+          "reference": "files:uploads/q3.pdf",
+          "result": {
+            "path": "uploads/q3.pdf",
+            "sha256": "520185186c044c0eac7792bb5576fead2c559700075f9b111e37377c398b1893",
+            "size": 5,
+            "mimeType": "application/pdf",
+            "sequence": 8
+          }
+        },
+        {
+          "name": "the addFile echo does not see its own upload",
+          "sequence": 2,
+          "reference": "files:uploads/q3.pdf",
+          "result": null
+        },
+        {
+          "name": "the fileAdded after the echo does not see itself",
+          "sequence": 3,
+          "reference": "files:uploads/q3.pdf",
+          "result": null
+        },
+        {
+          "name": "a pin to the current version",
+          "sequence": 5,
+          "reference": "files:renders/a.png?sha256=fecd7d609c420057383ed4d99c70a7e0d00b916e547d6f34a40528a202c0b767",
+          "result": {
+            "path": "renders/a.png",
+            "sha256": "fecd7d609c420057383ed4d99c70a7e0d00b916e547d6f34a40528a202c0b767",
+            "size": 4,
+            "mimeType": "image/png",
+            "sequence": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "one hash twice, a path that starts with another, and a cut",
+      "cut": 4,
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "sender": {
+            "kind": "agent"
+          },
+          "payload": {
+            "type": "fileAdded",
+            "path": "notes/a",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "size": 1,
+            "mimeType": "text/plain"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "sender": {
+            "kind": "agent"
+          },
+          "payload": {
+            "type": "fileAdded",
+            "path": "notes/ab",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "size": 2,
+            "mimeType": "text/plain"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "sender": {
+            "kind": "agent"
+          },
+          "payload": {
+            "type": "fileAdded",
+            "path": "notes/a",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "size": 2,
+            "mimeType": "text/plain"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "sender": {
+            "kind": "agent"
+          },
+          "payload": {
+            "type": "fileAdded",
+            "path": "notes/a",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "size": 1,
+            "mimeType": "text/plain"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "sender": {
+            "kind": "agent"
+          },
+          "payload": {
+            "type": "fileAdded",
+            "path": "notes/a",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "size": 3,
+            "mimeType": "text/plain"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "sender": {
+            "kind": "agent"
+          },
+          "payload": {
+            "type": "fileRemoved",
+            "path": "notes/ab"
+          }
+        }
+      ],
+      "cases": [
+        {
+          "name": "two versions with one hash resolve to the later one",
+          "sequence": 5,
+          "reference": "files:notes/a",
+          "result": {
+            "path": "notes/a",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "size": 1,
+            "mimeType": "text/plain",
+            "sequence": 4
+          }
+        },
+        {
+          "name": "a pin to a hash announced twice gives the later event",
+          "sequence": 5,
+          "reference": "files:notes/a?sha256=1111111111111111111111111111111111111111111111111111111111111111",
+          "result": {
+            "path": "notes/a",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "size": 1,
+            "mimeType": "text/plain",
+            "sequence": 4
+          }
+        },
+        {
+          "name": "a pin to a version that was not current at the cut",
+          "sequence": 6,
+          "reference": "files:notes/a?sha256=2222222222222222222222222222222222222222222222222222222222222222",
+          "result": {
+            "path": "notes/a",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "size": 2,
+            "mimeType": "text/plain",
+            "sequence": 3
+          }
+        },
+        {
+          "name": "a pin to the current version after the cut",
+          "sequence": 6,
+          "reference": "files:notes/a?sha256=3333333333333333333333333333333333333333333333333333333333333333",
+          "result": {
+            "path": "notes/a",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "size": 3,
+            "mimeType": "text/plain",
+            "sequence": 5
+          }
+        },
+        {
+          "name": "a path that starts with another path is its own path",
+          "sequence": 6,
+          "reference": "files:notes/ab",
+          "result": {
+            "path": "notes/ab",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "size": 2,
+            "mimeType": "text/plain",
+            "sequence": 2
+          }
+        },
+        {
+          "name": "removing the longer path removes only it",
+          "sequence": 7,
+          "reference": "files:notes/ab",
+          "result": null
+        },
+        {
+          "name": "the shorter path stays after the longer one is removed",
+          "sequence": 7,
+          "reference": "files:notes/a",
+          "result": {
+            "path": "notes/a",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "size": 3,
+            "mimeType": "text/plain",
+            "sequence": 5
+          }
+        },
+        {
+          "name": "a folder is not a file",
+          "sequence": 7,
+          "reference": "files:notes",
+          "result": null
+        }
+      ]
+    }
+  ],
+  "textReferences": [
+    {
+      "name": "a period after a reference ends the sentence",
+      "text": "summarize files:uploads/q3.pdf.",
+      "references": [
+        {
+          "text": "files:uploads/q3.pdf",
+          "path": "uploads/q3.pdf"
+        }
+      ]
+    },
+    {
+      "name": "commas, semicolons, and colons after references",
+      "text": "see files:a.png, files:b.png; and files:c.png:",
+      "references": [
+        {
+          "text": "files:a.png",
+          "path": "a.png"
+        },
+        {
+          "text": "files:b.png",
+          "path": "b.png"
+        },
+        {
+          "text": "files:c.png",
+          "path": "c.png"
+        }
+      ]
+    },
+    {
+      "name": "a question mark after a reference",
+      "text": "did you read files:uploads/q3.pdf?",
+      "references": [
+        {
+          "text": "files:uploads/q3.pdf",
+          "path": "uploads/q3.pdf"
+        }
+      ]
+    },
+    {
+      "name": "an exclamation mark after a reference",
+      "text": "look at files:a.png!",
+      "references": [
+        {
+          "text": "files:a.png",
+          "path": "a.png"
+        }
+      ]
+    },
+    {
+      "name": "a reference in parentheses",
+      "text": "(files:a.png)",
+      "references": [
+        {
+          "text": "files:a.png",
+          "path": "a.png"
+        }
+      ]
+    },
+    {
+      "name": "balanced parentheses stay in the path",
+      "text": "(see files:a(1).png)",
+      "references": [
+        {
+          "text": "files:a(1).png",
+          "path": "a(1).png"
+        }
+      ]
+    },
+    {
+      "name": "quotes around a reference",
+      "text": "'files:a.png' and \"files:b.png\"",
+      "references": [
+        {
+          "text": "files:a.png",
+          "path": "a.png"
+        },
+        {
+          "text": "files:b.png",
+          "path": "b.png"
+        }
+      ]
+    },
+    {
+      "name": "Markdown emphasis around a reference",
+      "text": "**files:a.png**",
+      "references": [
+        {
+          "text": "files:a.png",
+          "path": "a.png"
+        }
+      ]
+    },
+    {
+      "name": "angle brackets around a reference",
+      "text": "<files:a.png>",
+      "references": [
+        {
+          "text": "files:a.png",
+          "path": "a.png"
+        }
+      ]
+    },
+    {
+      "name": "a pinned reference before a period",
+      "text": "use files:a.png?sha256=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d.",
+      "references": [
+        {
+          "text": "files:a.png?sha256=67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d",
+          "path": "a.png",
+          "sha256": "67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d"
+        }
+      ]
+    },
+    {
+      "name": "an encoded final dot stays in the path",
+      "text": "files:x/a%2E.",
+      "references": [
+        {
+          "text": "files:x/a%2E",
+          "path": "x/a."
+        }
+      ]
+    },
+    {
+      "name": "an encoded name",
+      "text": "open files:uploads/Quarterly%20Report.pdf now",
+      "references": [
+        {
+          "text": "files:uploads/Quarterly%20Report.pdf",
+          "path": "uploads/Quarterly Report.pdf"
+        }
+      ]
+    },
+    {
+      "name": "a raw space ends the reference",
+      "text": "files:a b.png",
+      "references": [
+        {
+          "text": "files:a",
+          "path": "a"
+        }
+      ]
+    },
+    {
+      "name": "a raw non-ASCII character ends the reference",
+      "text": "files:a日本.txt",
+      "references": [
+        {
+          "text": "files:a",
+          "path": "a"
+        }
+      ]
+    },
+    {
+      "name": "a comma with no space keeps going",
+      "text": "files:a.png,files:b.png",
+      "references": [
+        {
+          "text": "files:a.png,files:b.png",
+          "path": "a.png,files:b.png"
+        }
+      ]
+    },
+    {
+      "name": "the scheme inside a word is not a reference",
+      "text": "myfiles:a.png",
+      "references": []
+    },
+    {
+      "name": "a dot before the scheme makes a longer scheme",
+      "text": "x.files:a.png",
+      "references": []
+    },
+    {
+      "name": "a digit before the scheme makes a longer scheme",
+      "text": "1files:a.png",
+      "references": []
+    },
+    {
+      "name": "an uppercase scheme is not a reference",
+      "text": "FILES:a.png",
+      "references": []
+    },
+    {
+      "name": "no path",
+      "text": "the files: folder",
+      "references": []
+    },
+    {
+      "name": "a question mark that starts no pin",
+      "text": "files:a.png?x",
+      "references": []
+    },
+    {
+      "name": "a dot-dot segment is not a reference",
+      "text": "files:x/../y",
+      "references": []
+    },
+    {
+      "name": "a reference at the start, and one after a newline",
+      "text": "files:a.png\nfiles:b.png",
+      "references": [
+        {
+          "text": "files:a.png",
+          "path": "a.png"
+        },
+        {
+          "text": "files:b.png",
+          "path": "b.png"
+        }
+      ]
+    }
+  ],
+  "uploadNames": [
+    {
+      "name": "a plain name",
+      "query": "name=report.pdf",
+      "valid": true,
+      "segment": "report.pdf"
+    },
+    {
+      "name": "an encoded space",
+      "query": "name=Quarterly%20Report.pdf",
+      "valid": true,
+      "segment": "Quarterly Report.pdf"
+    },
+    {
+      "name": "a plus sign is a plus sign",
+      "query": "name=a+b.txt",
+      "valid": true,
+      "segment": "a+b.txt"
+    },
+    {
+      "name": "hexadecimal digits in either case",
+      "query": "name=%c3%a9t%C3%A9.txt",
+      "valid": true,
+      "segment": "été.txt"
+    },
+    {
+      "name": "an encoded percent sign",
+      "query": "name=100%25.txt",
+      "valid": true,
+      "segment": "100%.txt"
+    },
+    {
+      "name": "no name",
+      "query": "",
+      "valid": true,
+      "segment": null
+    },
+    {
+      "name": "an empty name",
+      "query": "name=",
+      "valid": true,
+      "segment": null
+    },
+    {
+      "name": "bytes that are not UTF-8",
+      "query": "name=%FF.txt",
+      "valid": false
+    },
+    {
+      "name": "a bad escape",
+      "query": "name=a%zz.txt",
+      "valid": false
+    },
+    {
+      "name": "a short escape",
+      "query": "name=a%2",
+      "valid": false
+    },
+    {
+      "name": "name twice",
+      "query": "name=a.txt&name=b.txt",
+      "valid": false
+    },
+    {
+      "name": "another parameter",
+      "query": "name=a.txt&x=1",
+      "valid": false
+    },
+    {
+      "name": "a Unix path keeps the last part",
+      "query": "name=%2Fhome%2Fada%2Fq3.pdf",
+      "valid": true,
+      "segment": "q3.pdf"
+    },
+    {
+      "name": "a Windows path keeps the last part",
+      "query": "name=C%3A%5CUsers%5Cada%5Cq3.pdf",
+      "valid": true,
+      "segment": "q3.pdf"
+    },
+    {
+      "name": "a name that ends in a slash",
+      "query": "name=docs%2F",
+      "valid": true,
+      "segment": null
+    },
+    {
+      "name": "a dot",
+      "query": "name=.",
+      "valid": true,
+      "segment": null
+    },
+    {
+      "name": "a dot-dot",
+      "query": "name=..",
+      "valid": true,
+      "segment": null
+    },
+    {
+      "name": "a path that ends in dot-dot",
+      "query": "name=a%2F..",
+      "valid": true,
+      "segment": null
+    },
+    {
+      "name": "control characters are removed",
+      "query": "name=a%0Ab%00c%7F.txt",
+      "valid": true,
+      "segment": "abc.txt"
+    },
+    {
+      "name": "a C1 control is removed",
+      "query": "name=a%C2%85b.txt",
+      "valid": true,
+      "segment": "ab.txt"
+    },
+    {
+      "name": "spaces at the ends are removed",
+      "query": "name=%20%20a%20b.txt%20",
+      "valid": true,
+      "segment": "a b.txt"
+    },
+    {
+      "name": "only spaces",
+      "query": "name=%20%20",
+      "valid": true,
+      "segment": null
+    },
+    {
+      "name": "a removed control character can leave a dot-dot",
+      "query": "name=.%0A.",
+      "valid": true,
+      "segment": null
+    },
+    {
+      "name": "a leading dot stays",
+      "query": "name=.env",
+      "valid": true,
+      "segment": ".env"
+    },
+    {
+      "name": "a name that starts with dots stays",
+      "query": "name=..a",
+      "valid": true,
+      "segment": "..a"
+    },
+    {
+      "name": "a long name keeps its extension",
+      "query": "name=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf",
+      "valid": true,
+      "segment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf"
+    },
+    {
+      "name": "a long name is cut at a character boundary",
+      "query": "name=%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9.txt",
+      "valid": true,
+      "segment": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.txt"
+    },
+    {
+      "name": "a long name with no extension",
+      "query": "name=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true,
+      "segment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "a long name with a long extension is cut at its end",
+      "query": "name=aaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "valid": true,
+      "segment": "aaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "a long name whose only dot is first is cut at its end",
+      "query": "name=.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true,
+      "segment": ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

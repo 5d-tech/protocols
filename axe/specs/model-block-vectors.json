@@ -1,0 +1,926 @@
+{
+  "$comment": "Shared conformance vectors for agent.json runtime.model (spec: axe/specs/file-format.md). In this repository only the TypeScript parser runs this file (axe/packages/ts/src/model-block-vectors.test.ts); Agency's Rust manifest parser (the agent-bundle crate its agrt daemon uses) runs a copy of it outside this repository. Each `model` is placed at runtime.model of a minimal current-shape manifest. `normalized` always lists `recommended`, as [] when the slot has none, and a `speech` slot always lists `languages`, as [] when it has none. An `invalid` vector with a `runtime` object is refused by the publisher (TypeScript) but accepted by a runtime (Rust), which ignores the unknown alias key and must produce `runtime.normalized`: runtimes lag the backend, so they ignore alias fields they do not know.",
+  "valid": [
+    {
+      "name": "single form becomes the default llm alias",
+      "model": {
+        "recommended": ["anthropic/claude-opus-4", "openai/gpt-5"],
+        "capabilities": ["tool_use"]
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": ["anthropic/claude-opus-4", "openai/gpt-5"],
+          "capabilities": ["tool_use"],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "an empty model block is the single form with no needs",
+      "model": {},
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "single form with only capabilities",
+      "model": {
+        "capabilities": ["vision", "long_context"]
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": ["vision", "long_context"],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "llm slot with audio_input and file_input capabilities",
+      "model": {
+        "multimodal": {
+          "capabilities": ["audio_input", "file_input"]
+        }
+      },
+      "normalized": {
+        "multimodal": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": ["audio_input", "file_input"],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "single form dedupes recommended in order",
+      "model": {
+        "recommended": ["b", "a", "b"]
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": ["b", "a"],
+          "capabilities": [],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "single form strips an unknown scalar key as it always did",
+      "model": {
+        "capabilities": ["tool_use"],
+        "note": "kept for humans"
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": ["tool_use"],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "a decision model can require all four media inputs",
+      "model": {
+        "judge": {
+          "type": "systemone",
+          "capabilities": ["vision", "audio_input", "video_input", "file_input"]
+        }
+      },
+      "normalized": {
+        "judge": {
+          "type": "systemone",
+          "recommended": [],
+          "optional": false,
+          "capabilities": ["vision", "audio_input", "video_input", "file_input"]
+        }
+      }
+    },
+    {
+      "name": "alias form with llm and systemone aliases",
+      "model": {
+        "default": {
+          "recommended": ["anthropic/claude-sonnet-5"],
+          "capabilities": ["tool_use"]
+        },
+        "fast": {
+          "recommended": ["deepseek/deepseek-v4-flash"]
+        },
+        "triage": {
+          "type": "systemone",
+          "recommended": ["typesafe/jev-latest"]
+        }
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": ["anthropic/claude-sonnet-5"],
+          "capabilities": ["tool_use"],
+          "optional": false
+        },
+        "fast": {
+          "type": "llm",
+          "recommended": ["deepseek/deepseek-v4-flash"],
+          "capabilities": [],
+          "optional": false
+        },
+        "triage": {
+          "type": "systemone",
+          "recommended": ["typesafe/jev-latest"],
+          "capabilities": [],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "alias form without a default alias",
+      "model": {
+        "triage": {
+          "type": "systemone"
+        }
+      },
+      "normalized": {
+        "triage": {
+          "type": "systemone",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "an explicit llm type and an optional slot",
+      "model": {
+        "default": {
+          "type": "llm"
+        },
+        "vision": {
+          "capabilities": ["vision"],
+          "optional": true
+        }
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        },
+        "vision": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": ["vision"],
+          "optional": true
+        }
+      }
+    },
+    {
+      "name": "alias names may use digits, underscores, and hyphens",
+      "model": {
+        "fast_2": {},
+        "long-context": {
+          "capabilities": ["long_context"]
+        }
+      },
+      "normalized": {
+        "fast_2": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        },
+        "long-context": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": ["long_context"],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "eight aliases is the limit",
+      "model": {
+        "m0": {},
+        "m1": {},
+        "m2": {},
+        "m3": {},
+        "m4": {},
+        "m5": {},
+        "m6": {},
+        "m7": {}
+      },
+      "normalized": {
+        "m0": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        },
+        "m1": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        },
+        "m2": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        },
+        "m3": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        },
+        "m4": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        },
+        "m5": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        },
+        "m6": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        },
+        "m7": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "a slot dedupes recommended in order",
+      "model": {
+        "fast": {
+          "recommended": ["x/y", "x/y", "z/w"]
+        }
+      },
+      "normalized": {
+        "fast": {
+          "type": "llm",
+          "recommended": ["x/y", "z/w"],
+          "capabilities": [],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "a description on llm and systemone aliases is trimmed and kept",
+      "model": {
+        "default": {
+          "capabilities": ["tool_use"],
+          "description": "  Talks with the user.  "
+        },
+        "triage": {
+          "type": "systemone",
+          "recommended": ["typesafe/jev-latest"],
+          "description": "Routes support messages."
+        }
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": ["tool_use"],
+          "optional": false,
+          "description": "Talks with the user."
+        },
+        "triage": {
+          "type": "systemone",
+          "recommended": ["typesafe/jev-latest"],
+          "capabilities": [],
+          "optional": false,
+          "description": "Routes support messages."
+        }
+      }
+    },
+    {
+      "name": "a description of exactly 200 characters is allowed",
+      "model": {
+        "default": {
+          "description": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": [],
+          "optional": false,
+          "description": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      }
+    },
+    {
+      "name": "an image alias beside the default llm alias",
+      "model": {
+        "default": {
+          "capabilities": ["tool_use"]
+        },
+        "art": {
+          "type": "image",
+          "recommended": ["example/image-model"]
+        }
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": ["tool_use"],
+          "optional": false
+        },
+        "art": {
+          "type": "image",
+          "recommended": ["example/image-model"],
+          "capabilities": [],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "an optional image alias that requires edit, with a description and no default alias",
+      "model": {
+        "art": {
+          "type": "image",
+          "capabilities": ["edit"],
+          "optional": true,
+          "description": " Illustrations for the story. "
+        }
+      },
+      "normalized": {
+        "art": {
+          "type": "image",
+          "recommended": [],
+          "capabilities": ["edit"],
+          "optional": true,
+          "description": "Illustrations for the story."
+        }
+      }
+    },
+    {
+      "name": "a speech alias beside the default llm alias",
+      "model": {
+        "default": {
+          "capabilities": ["tool_use"]
+        },
+        "narrator": {
+          "type": "speech",
+          "recommended": ["example/speech-model"]
+        }
+      },
+      "normalized": {
+        "default": {
+          "type": "llm",
+          "recommended": [],
+          "capabilities": ["tool_use"],
+          "optional": false
+        },
+        "narrator": {
+          "type": "speech",
+          "recommended": ["example/speech-model"],
+          "capabilities": [],
+          "languages": [],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "an optional speech alias with both capabilities, a description and no default alias",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "capabilities": ["instructions", "timestamps"],
+          "optional": true,
+          "description": " Reads replies aloud. "
+        }
+      },
+      "normalized": {
+        "narrator": {
+          "type": "speech",
+          "recommended": [],
+          "capabilities": ["instructions", "timestamps"],
+          "languages": [],
+          "optional": true,
+          "description": "Reads replies aloud."
+        }
+      }
+    },
+    {
+      "name": "speech languages with script and region tags are deduped in order",
+      "model": {
+        "guide": {
+          "type": "speech",
+          "languages": [
+            "en",
+            "pt-BR",
+            "zh-Hant",
+            "en",
+            "zh-Hant-TW",
+            "es-419",
+            "yue",
+            "pt-BR"
+          ]
+        }
+      },
+      "normalized": {
+        "guide": {
+          "type": "speech",
+          "recommended": [],
+          "capabilities": [],
+          "languages": [
+            "en",
+            "pt-BR",
+            "zh-Hant",
+            "zh-Hant-TW",
+            "es-419",
+            "yue"
+          ],
+          "optional": false
+        }
+      }
+    },
+    {
+      "name": "sixteen speech languages is the limit",
+      "model": {
+        "guide": {
+          "type": "speech",
+          "languages": [
+            "ar",
+            "bn",
+            "de",
+            "en",
+            "es",
+            "fr",
+            "hi",
+            "id",
+            "it",
+            "ja",
+            "ko",
+            "nl",
+            "pl",
+            "pt",
+            "ru",
+            "tr"
+          ]
+        }
+      },
+      "normalized": {
+        "guide": {
+          "type": "speech",
+          "recommended": [],
+          "capabilities": [],
+          "languages": [
+            "ar",
+            "bn",
+            "de",
+            "en",
+            "es",
+            "fr",
+            "hi",
+            "id",
+            "it",
+            "ja",
+            "ko",
+            "nl",
+            "pl",
+            "pt",
+            "ru",
+            "tr"
+          ],
+          "optional": false
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "the model block is not an object",
+      "model": "anthropic/claude-opus-4"
+    },
+    {
+      "name": "the model block is an array",
+      "model": [
+        {
+          "recommended": ["a/b"]
+        }
+      ]
+    },
+    {
+      "name": "unknown llm capability in the single form",
+      "model": {
+        "capabilities": ["telepathy"]
+      }
+    },
+    {
+      "name": "more than eight recommended models in the single form",
+      "model": {
+        "recommended": ["m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]
+      }
+    },
+    {
+      "name": "single form mixed with an alias",
+      "model": {
+        "recommended": ["a/b"],
+        "fast": {
+          "recommended": ["c/d"]
+        }
+      }
+    },
+    {
+      "name": "uppercase alias name",
+      "model": {
+        "Fast": {}
+      }
+    },
+    {
+      "name": "alias name with a slash",
+      "model": {
+        "openai/gpt-5": {}
+      }
+    },
+    {
+      "name": "alias name starting with a digit",
+      "model": {
+        "9lives": {}
+      }
+    },
+    {
+      "name": "alias name longer than 32 characters",
+      "model": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {}
+      }
+    },
+    {
+      "name": "more than eight aliases",
+      "model": {
+        "m0": {},
+        "m1": {},
+        "m2": {},
+        "m3": {},
+        "m4": {},
+        "m5": {},
+        "m6": {},
+        "m7": {},
+        "m8": {}
+      }
+    },
+    {
+      "name": "the default alias is not an llm",
+      "model": {
+        "default": {
+          "type": "systemone"
+        }
+      }
+    },
+    {
+      "name": "a systemone slot cannot require tool use",
+      "model": {
+        "triage": {
+          "type": "systemone",
+          "capabilities": ["tool_use"]
+        }
+      }
+    },
+    {
+      "name": "the default alias is an image model",
+      "model": {
+        "default": {
+          "type": "image"
+        }
+      }
+    },
+    {
+      "name": "an unknown image capability",
+      "model": {
+        "art": {
+          "type": "image",
+          "capabilities": ["upscale"]
+        }
+      }
+    },
+    {
+      "name": "an llm capability on an image slot",
+      "model": {
+        "art": {
+          "type": "image",
+          "capabilities": ["vision"]
+        }
+      }
+    },
+    {
+      "name": "an image capability on an llm slot",
+      "model": {
+        "default": {
+          "capabilities": ["edit"]
+        }
+      }
+    },
+    {
+      "name": "an unknown model type",
+      "model": {
+        "art": {
+          "type": "hologram"
+        }
+      }
+    },
+    {
+      "name": "an unknown key in a slot",
+      "model": {
+        "default": {
+          "recommended": ["a/b"],
+          "temperature": 1
+        }
+      },
+      "runtime": {
+        "normalized": {
+          "default": {
+            "type": "llm",
+            "recommended": ["a/b"],
+            "capabilities": [],
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a slot that is not an object",
+      "model": {
+        "fast": "deepseek/deepseek-v4-flash"
+      }
+    },
+    {
+      "name": "a slot recommended given as a string",
+      "model": {
+        "fast": {
+          "recommended": "a/b"
+        }
+      }
+    },
+    {
+      "name": "a slot with an empty recommended entry",
+      "model": {
+        "fast": {
+          "recommended": [""]
+        }
+      }
+    },
+    {
+      "name": "a slot with more than eight recommended models",
+      "model": {
+        "fast": {
+          "recommended": ["m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]
+        }
+      }
+    },
+    {
+      "name": "a slot with a non-boolean optional",
+      "model": {
+        "fast": {
+          "optional": "yes"
+        }
+      }
+    },
+    {
+      "name": "an unknown llm capability in a slot",
+      "model": {
+        "fast": {
+          "capabilities": ["telepathy"]
+        }
+      }
+    },
+    {
+      "name": "an empty description",
+      "model": {
+        "default": {
+          "description": ""
+        }
+      }
+    },
+    {
+      "name": "a description of only spaces",
+      "model": {
+        "fast": {
+          "description": "   "
+        }
+      }
+    },
+    {
+      "name": "a description longer than 200 characters",
+      "model": {
+        "default": {
+          "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      }
+    },
+    {
+      "name": "a description that is not a string",
+      "model": {
+        "triage": {
+          "type": "systemone",
+          "description": 42
+        }
+      }
+    },
+    {
+      "name": "the default alias is a speech model",
+      "model": {
+        "default": {
+          "type": "speech"
+        }
+      }
+    },
+    {
+      "name": "an unknown speech capability",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "capabilities": ["cloning"]
+        }
+      }
+    },
+    {
+      "name": "an llm capability on a speech slot",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "capabilities": ["vision"]
+        }
+      }
+    },
+    {
+      "name": "a speech capability on an llm slot",
+      "model": {
+        "default": {
+          "capabilities": ["instructions"]
+        }
+      }
+    },
+    {
+      "name": "languages on an llm slot",
+      "model": {
+        "default": {
+          "recommended": ["a/b"],
+          "languages": ["en"]
+        }
+      },
+      "runtime": {
+        "normalized": {
+          "default": {
+            "type": "llm",
+            "recommended": ["a/b"],
+            "capabilities": [],
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "name": "languages on an image slot",
+      "model": {
+        "art": {
+          "type": "image",
+          "recommended": ["a/b"],
+          "languages": ["en"]
+        }
+      },
+      "runtime": {
+        "normalized": {
+          "art": {
+            "type": "image",
+            "recommended": ["a/b"],
+            "capabilities": [],
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a speech language in uppercase",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "languages": ["EN"]
+        }
+      }
+    },
+    {
+      "name": "a speech language with a lowercase region",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "languages": ["en-us"]
+        }
+      }
+    },
+    {
+      "name": "a speech language that is a name, not a tag",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "languages": ["english"]
+        }
+      }
+    },
+    {
+      "name": "a speech language with an extension",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "languages": ["en-US-x-twain"]
+        }
+      }
+    },
+    {
+      "name": "an empty speech language",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "languages": [""]
+        }
+      }
+    },
+    {
+      "name": "speech languages given as a string",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "languages": "en"
+        }
+      }
+    },
+    {
+      "name": "more than sixteen speech languages",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "languages": [
+            "ar",
+            "bn",
+            "de",
+            "en",
+            "es",
+            "fr",
+            "hi",
+            "id",
+            "it",
+            "ja",
+            "ko",
+            "nl",
+            "pl",
+            "pt",
+            "ru",
+            "tr",
+            "uk"
+          ]
+        }
+      }
+    },
+    {
+      "name": "one speech language written seventeen times",
+      "model": {
+        "narrator": {
+          "type": "speech",
+          "languages": [
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en"
+          ]
+        }
+      }
+    }
+  ]
+}

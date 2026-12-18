@@ -1,0 +1,15 @@
+{
+  "title": "axe",
+  "pages": [
+    "index",
+    "manifest",
+    "runtime",
+    "approvals",
+    "specification/README",
+    "specification/file-format",
+    "specification/agent-process",
+    "specification/RuntimeMCP",
+    "specification/ModelBroker",
+    "specification/PICSignIn"
+  ]
+}

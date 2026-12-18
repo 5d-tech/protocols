@@ -1,0 +1,198 @@
+<!-- {{TITLE}}: a clickable experience mockup.
+     One self-contained file. Open it in any browser; no server, no network.
+     It follows the scene rules (no storage, no forms, no remote assets, hash
+     routes), so a good mockup can become the real scene.
+
+     Deep links (combine with &):
+       #state=<name>   jump to a named state from STATES
+       #variant=<id>   a design direction from VARIANTS
+       #autoplay       play SCRIPT on its own (for presenting)
+       #fast           shorter waits
+       #nodemo         hide the demo panel (for screenshots and video)
+
+     Edit, in order: VARIANTS (the look), STATES (what the agent sends),
+     render() (how a state looks), reply() (how the fake agent answers),
+     SCRIPT (the story autoplay tells). -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{TITLE}} — mockup</title>
+<style>
+  :root { --bg: #f7f5f0; --surface: #fff; --ink: #1f2933; --muted: #5f6b76; --accent: #3e6a53; --accent-ink: #fff;
+    --radius: 14px; --font: system-ui, sans-serif; }
+  /* Design directions: one block per variant. Keep tokens only; layout follows. */
+  body[data-variant="b"] { --bg: #15181b; --surface: #1f2428; --ink: #eef1f3; --muted: #9aa5ae; --accent: #ff7d78; --radius: 4px; }
+  body[data-variant="c"] { --bg: #fff8e7; --surface: #fff; --ink: #3b2a1a; --accent: #e09a1a; --radius: 28px; --font: Georgia, serif; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); transition: background 0.3s; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: var(--radius); padding: 12px 18px; background: var(--accent); color: var(--accent-ink); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 16px 120px; }
+  .say { font-size: 1.3rem; min-height: 2.6em; }
+  .card { background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: 0 4px 18px #0001; }
+  .options { display: grid; gap: 10px; margin-top: 16px; }
+  .options button { text-align: left; display: flex; flex-direction: column; }
+  .options button small { opacity: 0.8; }
+  .options button[aria-pressed="true"] { outline: 3px solid var(--ink); }
+  .thinking { color: var(--muted); margin-top: 12px; animation: pulse 0.9s ease-in-out infinite alternate; }
+  @keyframes pulse { to { opacity: 0.35; } }
+  .enter { animation: enter 0.35s ease-out; }
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+  @media (prefers-reduced-motion: reduce) { .thinking, .enter { animation: none; } }
+
+  /* Demo panel: only outside a real scene host. */
+  #demo { position: fixed; right: 10px; bottom: 10px; z-index: 50; background: #111c; color: #fff; border-radius: 12px; padding: 8px;
+    font: 12px system-ui; display: flex; flex-direction: column; gap: 4px; max-height: 70vh; overflow: auto; }
+  #demo button { background: transparent; color: #fff; padding: 3px 8px; border-radius: 6px; text-align: left; }
+  #demo button:hover, #demo button.on { background: #fff3; }
+  #demo.closed > :not(.toggle) { display: none; }
+  #demo label { display: flex; gap: 6px; align-items: center; padding: 2px 8px; }
+  #demo hr { border: 0; border-top: 1px solid #fff3; width: 100%; margin: 4px 0; }
+</style>
+
+<main id="app" aria-live="polite"></main>
+
+<script>
+  // ---------- The look: design directions ----------
+  const VARIANTS = { a: "Calm (default)", b: "Night", c: "Warm storybook" };
+
+  // ---------- What the agent sends: named full states ----------
+  // Use the same shape the real scene's contract will use.
+  const STATES = {
+    welcome: { step: "start", say: { id: "s1", text: "Hi! I'm here to help. Ready when you are." }, options: [{ id: "go", label: "Let's start", detail: "Takes two minutes" }], picked: null },
+    pick: { step: "pick", say: { id: "s2", text: "Here are three ideas. Pick the one that feels right." }, picked: null,
+      options: [{ id: "a", label: "Short and sweet", detail: "Ten minutes" }, { id: "b", label: "The long way", detail: "An hour, with stops" }, { id: "c", label: "Surprise me", detail: "I'll choose" }] },
+    done: { step: "done", say: { id: "s3", text: "Lovely choice. Here's your plan." }, picked: "a", options: [] },
+  };
+
+  // ---------- How a state looks ----------
+  function render(state, ui) {
+    const app = document.getElementById("app");
+    const fresh = state.say.id !== render.lastSay;
+    render.lastSay = state.say.id;
+    app.innerHTML = `
+      <p class="say ${fresh && !ui.replay ? "enter" : ""}"></p>
+      <div class="options"></div>
+      ${state.step === "done" ? `<div class="card enter"><strong>Your plan</strong><p>Placeholder for the result screen.</p></div>` : ""}
+      ${ui.thinking ? `<p class="thinking">Thinking…</p>` : ""}`;
+    app.querySelector(".say").textContent = state.say.text;
+    for (const o of state.options) {
+      const b = document.createElement("button");
+      b.innerHTML = "<strong></strong><small></small>";
+      b.firstChild.textContent = o.label;
+      b.lastChild.textContent = o.detail ?? "";
+      b.disabled = !ui.canAct;
+      b.setAttribute("aria-pressed", String(state.picked === o.id));
+      b.onclick = () => input("pick", { optionId: o.id });
+      app.querySelector(".options").append(b);
+    }
+  }
+
+  // ---------- How the fake agent answers an input ----------
+  // Return the next full state. Keep text lengths realistic.
+  function reply(name, data, state) {
+    if (name === "pick" && data.optionId === "go") return STATES.pick;
+    if (name === "pick") return { ...STATES.done, picked: data.optionId };
+    return state;
+  }
+
+  // ---------- The story autoplay tells ----------
+  // Each step: wait (ms, before it), then an input the "person" makes.
+  const SCRIPT = [
+    { wait: 1800, input: ["pick", { optionId: "go" }] },
+    { wait: 2600, input: ["pick", { optionId: "b" }] },
+  ];
+
+  // ======================================================================
+  // Engine: you rarely need to edit below. It runs the fake agent (with a
+  // realistic "thinking" delay), or the real one when opened as a scene.
+  // ======================================================================
+  const params = new Map(location.hash.slice(1).split("&").filter(Boolean).map((kv) => kv.split("=")));
+  const fast = params.has("fast");
+  let thinkMs = fast ? 500 : 1800;
+  let state = STATES[params.get("state")] ?? STATES[Object.keys(STATES)[0]];
+  let thinking = false;
+  const host = window.scene; // present when this runs as a real scene
+  document.body.dataset.variant = params.get("variant") ?? "a";
+
+  const ui = (extra = {}) => ({ thinking, canAct: !thinking, replay: false, ...extra });
+  const draw = (extra) => render(state, ui(extra));
+
+  function input(name, data) {
+    if (thinking) return;
+    if (host) return void host.send(name, data).catch((e) => console.warn(e));
+    thinking = true;
+    draw();
+    setTimeout(() => {
+      state = reply(name, data, state);
+      thinking = false;
+      draw();
+    }, thinkMs);
+  }
+
+  if (host) {
+    // As a real scene: render what the agent sends (any full-state event).
+    host.onEvent((event, replay) => {
+      const p = event.payload;
+      if (p.type === "custom" && !event.commandId && p.data && typeof p.data === "object" && "say" in p.data) {
+        state = p.data;
+        render(state, ui({ replay }));
+      }
+    });
+    host.onStatus(({ mode, busy, visible }) => {
+      thinking = busy || mode !== "live" || !visible;
+      draw();
+    });
+  } else {
+    draw();
+    if (!params.has("nodemo")) demoPanel();
+    if (params.has("autoplay")) autoplay();
+  }
+
+  async function autoplay() {
+    const pause = (ms) => new Promise((r) => setTimeout(r, fast ? ms / 3 : ms));
+    for (const step of SCRIPT) {
+      await pause(step.wait);
+      while (thinking) await pause(100);
+      input(...step.input);
+    }
+  }
+
+  function demoPanel() {
+    const panel = document.createElement("div");
+    panel.id = "demo";
+    panel.className = "closed";
+    const add = (html) => panel.insertAdjacentHTML("beforeend", html);
+    add(`<button class="toggle">DEMO ▸</button>`);
+    for (const k of Object.keys(STATES)) add(`<button data-state="${k}">state: ${k}</button>`);
+    add("<hr>");
+    for (const [k, v] of Object.entries(VARIANTS)) add(`<button data-variant="${k}">${v}</button>`);
+    add("<hr>");
+    add(`<button data-autoplay>▶ autoplay</button>`);
+    add(`<label>think <input type="range" min="0" max="6000" step="250" value="${thinkMs}"> <span>${thinkMs / 1000}s</span></label>`);
+    document.body.append(panel);
+    panel.addEventListener("click", (e) => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      if (t.classList.contains("toggle")) {
+        panel.classList.toggle("closed");
+        t.textContent = panel.classList.contains("closed") ? "DEMO ▸" : "DEMO ▾";
+      } else if (t.dataset.state) {
+        state = structuredClone(STATES[t.dataset.state]);
+        thinking = false;
+        draw();
+      } else if (t.dataset.variant) {
+        document.body.dataset.variant = t.dataset.variant;
+      } else if ("autoplay" in t.dataset) {
+        state = structuredClone(STATES[Object.keys(STATES)[0]]);
+        draw();
+        autoplay();
+      }
+    });
+    panel.querySelector("input").oninput = (e) => {
+      thinkMs = Number(e.target.value);
+      panel.querySelector("label span").textContent = `${thinkMs / 1000}s`;
+    };
+  }
+</script>

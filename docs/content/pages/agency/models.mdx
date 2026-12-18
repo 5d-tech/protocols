@@ -1,0 +1,85 @@
+---
+title: Agency models
+description: Model IDs served by Agency's broker and how to select them for an agent.
+---
+
+These are the models that Agency's model broker can serve. The list is a snapshot from November 18, 2026, so it may be behind. When you start an agent on Agency, the model picker shows what is available now, and what each of the agent's aliases requires.
+
+## Select a model
+
+For a local run with the Agency profile, sign in with `aex login` and pass a model ID to `aex`.
+
+```sh
+aex run . --pic agency --model openai/gpt-6.2-sol
+```
+
+That selects the model for the `default` alias. If your manifest declares a `fast` alias, pass `--model-alias fast=deepseek/deepseek-v4.1-flash-1017` to select its model. In your agent's request to the broker, use the alias name, such as `default` or `fast`. [Model broker](../protocols/axe/runtime.mdx#model-broker)
+
+## Chat models
+
+The snapshot has 37 chat models. A running agent can call only the models chosen for its aliases, not the whole catalog.
+
+- `anthropic/claude-fable-5.2`
+- `anthropic/claude-haiku-5.5`
+- `anthropic/claude-opus-4.7`
+- `anthropic/claude-opus-4.8`
+- `anthropic/claude-opus-5`
+- `anthropic/claude-opus-5.5`
+- `anthropic/claude-sonnet-5.5`
+- `deepseek/deepseek-v4-flash-0731`
+- `deepseek/deepseek-v4.1-flash-1017`
+- `google/gemini-4-argon`
+- `google/gemini-4-hydrogen`
+- `inception/mercury-3`
+- `inclusionai/ling-3.1-flash`
+- `meta/muse-ember`
+- `meta/muse-spark-1.3`
+- `meta/muse-wonder`
+- `minimax/minimax-m3.1-flash`
+- `moonshotai/kimi-k3`
+- `moonshotai/kimi-k3.1-pro`
+- `openai/gpt-5.4`
+- `openai/gpt-5.6-terra`
+- `openai/gpt-6-luna`
+- `openai/gpt-6-sol`
+- `openai/gpt-6.1-sol`
+- `openai/gpt-6.1-terra`
+- `openai/gpt-6.2-astra`
+- `openai/gpt-6.2-sol`
+- `qwen/qwen3.8-27b`
+- `qwen/qwen3.8-max-0902`
+- `stepfun/step-5-preview`
+- `tencent/hy4`
+- `thinkingmachines/inkling-2-small`
+- `thinkingmachines/inkling-2-small:free`
+- `x-ai/grok-4.5`
+- `x-ai/grok-4.7`
+- `z-ai/glm-5.3`
+- `z-ai/glm-5.3-flash`
+
+## Image models
+
+Agency serves image models through fal.ai, for aliases of type `image` ([model types](../protocols/axe/manifest.mdx#model-types)). This list is a snapshot from December 8, 2026.
+
+| Model | Can edit | Sizes | Formats | Price per picture |
+| --- | --- | --- | --- | --- |
+| `flux-3.1-fast` | Yes, up to 8 input pictures | 14 aspect ratios from 21:9 to 1:2, at about 1 and 4 megapixels. Default `1024x1024`. | `jpeg` (default), `png` | $0.015 at 1k, $0.04 at 2k |
+
+The alias's request schema in `pic://info/v3` lists the exact sizes. To select the model for an `art` alias in a local run, pass `--model-alias art=flux-3.1-fast`.
+
+Agency's limits for every image model: at most 4 pictures in one request, an input picture of at most 16 MiB, and 240 s before `504 upstream_timeout`. [Implementation notes](./implementation-notes.mdx#the-image-routes) has the full list.
+
+## Speech models
+
+Agency serves speech models through OpenRouter, for aliases of type `speech` ([model types](../protocols/axe/manifest.mdx#model-types)). Its admins add each model to the catalog, so a deployment serves only the models added there. These are the models Agency offers to add, as of December 8, 2026.
+
+| Model | Capabilities | Voices | Languages | Speed | Price per 1,000 characters |
+| --- | --- | --- | --- | --- | --- |
+| `elevenlabs/eleven-flash-v2.5` | `timestamps` | 21 | 32, from ElevenLabs' list | 0.7 to 1.2 | $0.04 |
+| `google/gemini-3.8-flash-tts` | `instructions` | 30 | The 23 locales Google lists as generally available | none | $0.02 |
+| `deepgram/aura-2` | none | 90 | `de`, `en`, `es`, `fr`, `it`, `ja`, `nl`, one for each voice | 0.7 to 1.5 | $0.03 |
+
+The alias's request schema and its `languages` and `voices` in `pic://info/v3` give the exact values for a run. To select a model for a `voice` alias in a local run, pass `--model-alias voice=elevenlabs/eleven-flash-v2.5`.
+
+Agency's limits for every speech model: an `input` of at most 2,000 characters, at most 256 voices for one alias, and 60 s before `504 upstream_timeout`. [Implementation notes](./implementation-notes.mdx#the-speech-route) has the full list.
+

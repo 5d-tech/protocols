@@ -1,0 +1,59 @@
+---
+title: "@axe-protocol/core"
+description: Build Node.js tooling that parses axe manifests and creates, validates, or unpacks agent files.
+---
+
+`@axe-protocol/core` reads, packs and checks agent files. It is for people who write build tools, indexes and hosts. An agent doesn't need it, and `aex pack` and `aex check` already use it, so most agent authors never import it.
+
+- **Parse.** `parseManifest` reads `agent.json` and reports what is wrong with it.
+- **Pack.** `packDirectory` turns a project folder into an agent file. The same input always gives the same bytes, and you get their SHA-256, which identifies the exact version.
+- **Check.** `validateBundle` checks an agent file against the format and against its own lockfile. Run it before you unpack a file from someone else.
+
+Three smaller entry points hold shared rules: `@axe-protocol/core/refs` for agent names, handles and references, `@axe-protocol/core/mcp-url` for the canonical form of an MCP endpoint URL, and `@axe-protocol/core/model-capabilities` for the model types and capability names a manifest may use.
+
+The main entry point needs Node, because it reads files. The three smaller ones also run in a browser.
+
+## Parse, pack and check
+
+Run this with Node from a directory containing `my-agent/agent.json` and its entrypoint. `packDirectory` returns the agent file's bytes and their SHA-256. Validate the bytes before writing the archive.
+
+```ts
+import { readFile, writeFile } from "node:fs/promises";
+import {
+  memorySource,
+  packDirectory,
+  parseManifest,
+  validateBundle,
+} from "@axe-protocol/core";
+
+const manifest = parseManifest(await readFile("my-agent/agent.json", "utf8"));
+const bundle = await packDirectory("my-agent");
+const result = await validateBundle(memorySource(bundle.bytes));
+
+if (!result.ok) throw new Error(JSON.stringify(result.issues));
+
+await writeFile("my-agent.axe", bundle.bytes);
+console.log(manifest.name, bundle.sha256);
+```
+
+For an agent file on disk, use `validateBundle(fileSource("my-agent.axe"))` to check it from disk.
+
+## Normalize a connector endpoint
+
+Use the MCP URL subpath when you need the canonical endpoint identity in a browser or in Node.
+
+```ts
+import { normalizeMcpHttpUrl } from "@axe-protocol/core/mcp-url";
+
+const endpoint = normalizeMcpHttpUrl("https://tools.example.test/mcp/");
+console.log(endpoint); // https://tools.example.test/mcp
+```
+
+## Declare the runtime version
+
+If you write a host, `@axe-protocol/core` exports the [PIC compatibility date](../protocols/axe/specification/agent-process.mdx#runtime-version) as `PIC_VERSION`. Once your host supports that revision, set `PIC_VERSION` to that value in the agent’s environment. If you serve RT, use the same value for `runtimeVersion` in the [run information](../protocols/axe/runtime.mdx#run-information).
+
+## Reference
+
+- The [package README](https://github.com/5d-tech/packages/blob/main/packages/axe-protocol/README.md) lists the package exports and their source files.
+- [axe agent file format](../protocols/axe/specification/file-format.mdx) defines manifest fields, archive layout, and validation rules.

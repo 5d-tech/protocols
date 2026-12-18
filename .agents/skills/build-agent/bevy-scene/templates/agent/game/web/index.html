@@ -1,0 +1,32 @@
+<!-- The scene's entry. The host puts it inside the body of its own document,
+     so it is a fragment: styles, markup and scripts, no html/head/body.
+     A scene ships only one .html file: keep all markup here, or inline
+     other HTML files at build time. -->
+<style>
+  :root { --accent: #ff7d78; --ink: #1d1a15; --panel: rgba(255, 255, 255, 0.93); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9ecdf2; }
+  body { font: 600 15px system-ui, sans-serif; color: var(--ink); user-select: none; }
+  #bevy { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+  /* biome-ignore lint/complexity/noImportantStyles: hidden must beat the id rules below */
+  [hidden] { display: none !important; }
+  #hud { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100% - 24px));
+    box-sizing: border-box; background: var(--panel); border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18); }
+  #say { margin: 0 0 10px; font-size: 17px; }
+  #options { display: flex; gap: 8px; flex-wrap: wrap; }
+  #options button { flex: 1 1 120px; font: inherit; cursor: pointer; border: 0; border-radius: 12px; padding: 10px 12px;
+    background: var(--accent); color: #fff; text-align: left; }
+  #options button small { display: block; font-weight: 500; opacity: 0.85; }
+  #options button:disabled { opacity: 0.5; cursor: default; }
+  #options button[aria-pressed="true"] { outline: 3px solid var(--ink); }
+  #thinking { margin-top: 8px; font-weight: 500; opacity: 0.7; animation: pulse 0.9s ease-in-out infinite alternate; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; }
+  @keyframes pulse { to { opacity: 0.3; } }
+</style>
+<canvas id="bevy"></canvas>
+<div id="loading">Loading…</div>
+<div id="hud">
+  <p id="say"></p>
+  <div id="options"></div>
+  <div id="thinking" hidden>Thinking…</div>
+</div>
+<script type="module" src="./app.js"></script>

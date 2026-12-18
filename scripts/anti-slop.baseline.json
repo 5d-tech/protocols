@@ -1,0 +1,5 @@
+{
+  "note": "Grandfathered anti-slop findings in test code. Counts may fall, never rise. Regenerate with `bun scripts/anti-slop-gate.ts --update` after reducing them.",
+  "total": 0,
+  "files": {}
+}

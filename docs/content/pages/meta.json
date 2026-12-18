@@ -1,0 +1,13 @@
+{
+  "pages": [
+    "index",
+    "getting-started",
+    "concepts",
+    "tutorials",
+    "sdks",
+    "cli",
+    "protocols",
+    "agency",
+    "faq"
+  ]
+}

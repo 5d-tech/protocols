@@ -1,0 +1,180 @@
+---
+title: Configure PIC profiles
+description: Use Agency, configure your own providers, combine the two or connect a custom PIC implementation.
+---
+
+Run `aex pic add` in a terminal to choose how to supply [Personal Intelligence and Context](../concepts/pic.mdx). Use `aex setup` to go straight to provider configuration. See [AEX architecture](./architecture.mdx) for how the pieces fit together.
+
+## What changes
+
+| Profile | Get started | What you control |
+| --- | --- | --- |
+| Agency | `aex login` | Select available models and grant access to Agency capabilities. |
+| Configured | `aex pic add personal` | Choose provider accounts and memory, or [use Agency for models or context](#combine-agency-and-local-providers). |
+| Custom | `aex pic add lab --module ./my-pic.mjs` or [connect to a server](#connect-to-an-existing-server) | Implement your own routing and session policy. |
+
+Try a profile once with `aex run . --pic personal` or save it with `aex pic use personal`. Publishing an agent leaves profiles and credentials on your machine. For inference alone, a [direct endpoint](#direct-endpoints) bypasses profiles entirely.
+
+## Set up a local profile
+
+From a built agent's folder, run the following commands.
+
+```sh
+aex pic add personal
+aex run . --pic personal
+```
+
+1. Choose your own providers, then select an account or add OpenRouter, Vercel AI Gateway or an OpenAI-compatible service. For a server running on this computer, the local provider can reach a loopback URL such as `http://127.0.0.1:11434/v1`.
+2. Reference an environment variable or enter a key at the hidden prompt. Private files rely on filesystem permissions and are unencrypted. A custom endpoint can also run without authentication.
+3. Search by model name or ID. The picker shows input and output prices per million tokens when available. Use the arrow keys and Enter to select, Ctrl+U to clear the query, or Esc to cancel.
+4. Choose the model for memory synthesis and context compaction. You can accept an available recommendation, reuse the default model, search again or disable maintenance. These calls can incur charges. If the saved maintenance model is unavailable at launch, `aex` warns and skips maintenance for that run.
+5. Choose a memory provider and decide whether this profile should be the default.
+
+`aex pic edit personal` preserves aliases, connectors, wallets and spending limits. To disable maintenance without a prompt, run `aex pic edit personal --no-maintenance`. Use `aex pic list` to see each profile's settings or [add `--json`](./aex.mdx#json-output-for-scripts) in scripts.
+
+## Combine Agency and local providers
+
+Run `aex pic add work` or `aex pic edit work` to choose who supplies models and context. Sign in with `aex login` for profiles that use Agency. The built-in `agency` profile uses Agency for both.
+
+```sh
+aex pic add work
+aex run . --pic work
+aex pic use work      # make it the default
+aex run .
+```
+
+For scripts, `aex pic add mixed --models agency` creates a profile with Agency models and local file memory. With an existing local model profile, `aex pic edit personal --context agency` switches memory, tools and approvals to Agency. Use `--context local` or `--models local` to restore saved bindings for that side. These switches belong to `pic add` and `pic edit`. To use Agency for both, select the built-in `agency` profile. Profile edits persist. To switch for one run, select another profile with `--pic`.
+
+| Agency supplies | Your profile supplies |
+| --- | --- |
+| `models` — model aliases and inference | Memory, connectors and other runtime tools, including any configured memory maintenance |
+| `context` — memory, connectors, other runtime tools and their approvals | Model aliases and inference |
+
+Each run uses one Agency session. The agent sees one PIC credential. Context stays together, so you cannot mix individual connectors from both sides. Use `--mcp` for local connector bindings when Agency supplies models. The `--connector` flag requires Agency context.
+
+The model provider sees whatever the agent includes in prompts, including memory or connector results. Local memory controls where facts are stored. It does not keep those facts out of prompts.
+
+If you created `mixed` without a local model account, use `aex pic edit mixed` to choose one before switching to local models. Agency still checks published manifests. If a published agent requires connectors and you want local context, run its local bundle.
+
+## Use a custom PIC
+
+Running `aex pic add` without a name offers Agency sign-in, provider configuration and a custom implementation. All three use the same profile selection commands. For example, run `aex pic use lab` to make `lab` the default, or `aex run . --pic lab` to try it once.
+
+### Load a module
+
+```sh
+aex pic add lab --module ./my-pic.mjs
+aex run . --pic lab
+```
+
+The module exports an async `launch(input)` function. It runs on the host with your account's permissions. Register only code you trust. AEX saves an absolute file path. It imports the module at launch. Registering and listing profiles never executes it. You can change the path with `aex pic edit lab --module ./another.mjs`.
+
+For the [story and illustrations example](./architecture.mdx), start at the root of a [5d-tech/packages](https://github.com/5d-tech/packages) checkout with dependencies installed. Set `OPENROUTER_API_KEY` and `PIC_ART_MODEL` to your key and an available OpenRouter image model ID. Replace `./my-agent` with a local agent declaring the `art` image alias.
+
+```sh
+bun build cli/examples/agency-images.mjs --target node --outfile ./my-pic.mjs
+aex login
+aex pic add artwork --module ./my-pic.mjs
+aex run ./my-agent --pic artwork
+```
+
+The example also accepts `--model-alias art=<model-id>` for a single run. Use a local bundle for this split. Agency checks the full manifest for published references.
+
+### Connect to an existing server
+
+```sh
+aex pic add external --url https://pic.example.org --token-env MY_PIC_TOKEN
+aex run . --pic external
+```
+
+Set `MY_PIC_TOKEN` in the host environment to a session credential scoped to this agent. AEX stores only the variable name and the server URL. Use HTTPS or a loopback HTTP address. The server supplies the model broker at `/tokens` and runtime MCP at `/rt/mcp` under that base URL. It can be written in any language.
+
+The server owns the session's grants, approvals, renewal and release. AEX checks model aliases at launch and issues a separate credential for its local relay. Closing the relay leaves the upstream session intact. Set model pins and grants on the server. AEX rejects `--model`, `--model-alias`, `--grants` and `--mcp` for an existing HTTP session. Use a module if you need fresh credentials or grants for each launch.
+
+See the [custom module guide](../sdks/pic-protocol.mdx#write-a-custom-pic-module) for session management and model composition.
+
+## Configure a provider in a script
+
+An account stores the connection to a service. A profile selects accounts for different jobs. Several profiles can share an account, so changing its credentials affects all of them.
+
+With `OPENROUTER_API_KEY` and `MODEL_ID` already set in your shell, create a separate account and profile.
+
+```sh
+aex providers add openrouter --name router
+aex credentials configure router --env OPENROUTER_API_KEY
+aex providers use router --for models --profile work --model "$MODEL_ID"
+aex pic use work
+aex run .
+```
+
+Keep the referenced environment variable available when you run the agent. In a terminal, omit `--model` to search the catalog. OpenRouter uses the account's filtered catalog. Explicit IDs skip the picker and are checked at launch.
+
+To bind a specific alias, use `--alias`. For example, if the agent declares an image alias called `art`, search for image models with this command.
+
+```sh
+aex providers use router --for models --profile work --alias art --type image
+```
+
+The other model types are `llm`, `speech` and `systemone`. Use `--capability tool_use vision` to filter a language model search by required capabilities.
+
+## Local permissions
+
+Local PIC starts with the agent's own memory. Use `--grants none` to start without it. `--grants shared` lets the agent read other agents' memories for the same local owner. Profiles using the same memory directory can share data. Choose different directories for separate data.
+
+Saved permissions belong to a profile and its provider bindings. Switching profiles on a resumed chat can require fresh approvals. A local interactive run handles approvals in the terminal. A headless run can only use its launch grants.
+
+To add web search, set `EXA_API_KEY` in your shell and bind an Exa account to the profile.
+
+```sh
+aex providers add exa --name search
+aex credentials configure search --env EXA_API_KEY
+aex providers use search --for tools --profile personal
+aex run . --pic personal --grants owned,web:search
+```
+
+For a remote MCP service, use the URL and requirement key declared in `runtime.mcp`. This example assumes a `calendar` requirement and its URL in `CALENDAR_MCP_URL`. The OAuth step opens a browser for sign-in.
+
+```sh
+aex providers add remote-mcp --name events --url "$CALENDAR_MCP_URL"
+aex credentials configure events --oauth
+aex providers use events --for connectors --requirement calendar --profile personal
+aex run . --pic personal --mcp calendar
+```
+
+Use `aex credentials list` to check references and `aex credentials logout events` to remove the local OAuth tokens. Revoke access at the service to end the authorization.
+
+## Direct endpoints
+
+An explicit endpoint (`--api-url`) takes precedence over the saved profile. Remove it before passing `--pic`. A direct run has no runtime MCP service and cannot resolve `--model-alias`. `TOKENS_API_KEY` and `TOKENS_MODEL` supply the key and model when you omit the flags.
+
+### Run with another provider
+
+Give `aex run` the provider's base URL, your key and a model ID. This example uses OpenRouter:
+
+```sh
+aex run . \
+  --api-url https://openrouter.ai/api/v1 \
+  --api-token "$OPENROUTER_API_KEY" \
+  --model "$MODEL_ID"
+```
+
+Set `OPENROUTER_API_KEY` to your key and `MODEL_ID` to one of the provider's model IDs first. The starter agent adds `/chat/completions` to the base URL, so give the URL without it.
+
+### Run with a local model
+
+For a model on this computer, [run an agent offline with Ollama](../tutorials/ollama.mdx). A configured PIC profile can use loopback and leave the server accessible only on this machine.
+
+The agent runs in a virtual machine, so `localhost` inside it is the machine itself, not your computer. Give `--api-url` an address that the virtual machine can reach, such as your computer's address on your local network. Your model server must listen on that address, not only on `localhost`.
+
+This example is for a server such as Ollama on its usual port. A local server with no key needs no `--api-token`. Set `HOST_IP` to your computer's address first.
+
+```sh
+aex run . \
+  --api-url "http://$HOST_IP:11434/v1" \
+  --model "$MODEL_ID"
+```
+
+## Related
+
+- [aex](./aex.mdx#run-an-agent) covers the other `aex run` options.
+- [The model broker](../protocols/axe/runtime.mdx#model-broker) describes how an agent reaches models on a host.

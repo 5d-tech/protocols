@@ -1,0 +1,38 @@
+---
+title: Connect a client and server
+description: Run an echo agent and talk to it, with no model and no virtual machine.
+---
+
+The quickest way to see Portal work is [`one-file/echo.ts`](https://github.com/5d-tech/agents/blob/main/one-file/echo.ts) in the agents repository, a Portal server that returns the text you send. It calls no model and needs no sign-in. You need Bun 1.3 or later.
+
+```sh
+git clone https://github.com/5d-tech/agents.git
+cd agents
+bun install
+cd one-file
+HOST=127.0.0.1 PORT=8787 bun echo.ts
+```
+
+In another terminal, read its card and start a session through the CLI:
+
+```sh
+curl http://127.0.0.1:8787/portal.v1/
+aex chat http://127.0.0.1:8787
+```
+
+Type `Hello Portal`. The agent replies `You said: Hello Portal`. Stop the server with Ctrl+C.
+
+The server uses `createAgentServer` to implement `runTurn` and serves the returned Fetch handler over HTTP. A TypeScript client can use the same base URL:
+
+```ts
+import { AgentClient } from "@portal-protocol/core/v1";
+
+const agent = new AgentClient({ baseUrl: "http://127.0.0.1:8787" });
+const session = await agent.createSession();
+const reply = await session.promptAndWait("Hello Portal");
+console.log(reply.text);
+```
+
+For live UI, iterate over `session.prompt(...)` and render deltas as they arrive. Use the durable message at the end. See the [SDK reference](../../sdks/portal-protocol.mdx) and the [turn sequence](./sequences.mdx#stream-a-reply).
+
+To protect a remote Portal server with OAuth sign-in, see [Authentication](./authentication.mdx) and the [Host a remote agent](../../tutorials/remote-agent.mdx) tutorial.

@@ -1,0 +1,725 @@
+{
+  "description": "PICSignIn.md. The existing bearer cases exercise server/discover, tools/call on a granted test tool, and GET /models at the provisioned roots. Replace $run with the issued token. A null header is absent. Each case starts with a fresh run. Draft cases apply only to providers implementing the extension.",
+  "bearer": [
+    {
+      "name": "direct access without registration",
+      "run": "active",
+      "authorization": "Bearer $run",
+      "status": 200,
+      "calls": 1
+    },
+    {
+      "name": "no credentials",
+      "run": "active",
+      "authorization": null,
+      "status": 401,
+      "calls": 0
+    },
+    {
+      "name": "wrong scheme",
+      "run": "active",
+      "authorization": "Basic $run",
+      "status": 401,
+      "calls": 0
+    },
+    {
+      "name": "unknown token",
+      "run": "active",
+      "authorization": "Bearer unknown",
+      "status": 401,
+      "calls": 0
+    },
+    {
+      "name": "expired run",
+      "run": "expired",
+      "authorization": "Bearer $run",
+      "status": 401,
+      "calls": 0
+    },
+    {
+      "name": "revoked run",
+      "run": "revoked",
+      "authorization": "Bearer $run",
+      "status": 401,
+      "calls": 0
+    }
+  ],
+  "draft": {
+    "addresses": [
+      {
+        "input": "provider.example",
+        "base": "https://provider.example/pic",
+        "first": "https://provider.example/pic/info",
+        "afterInfo": "https://provider.example/.well-known/oauth-protected-resource/pic/sessions"
+      },
+      {
+        "input": "https://provider.example/pic/",
+        "base": "https://provider.example/pic",
+        "first": "https://provider.example/pic/info",
+        "afterInfo": "https://provider.example/.well-known/oauth-protected-resource/pic/sessions"
+      },
+      {
+        "input": "https://provider.example/team/pic",
+        "base": "https://provider.example/team/pic",
+        "first": "https://provider.example/team/pic/info",
+        "afterInfo": "https://provider.example/.well-known/oauth-protected-resource/team/pic/sessions"
+      },
+      {
+        "input": "http://[::1]:8787",
+        "base": "http://[::1]:8787/pic",
+        "first": "http://[::1]:8787/pic/info",
+        "afterInfo": "http://[::1]:8787/pic/pair"
+      },
+      {
+        "input": "http://localhost:3000",
+        "base": "http://localhost:3000/pic",
+        "first": "http://localhost:3000/pic/info",
+        "afterInfo": "http://localhost:3000/pic/pair"
+      },
+      {
+        "input": "http://127.0.0.1:8080/team",
+        "base": "http://127.0.0.1:8080/team",
+        "first": "http://127.0.0.1:8080/team/info",
+        "afterInfo": "http://127.0.0.1:8080/team/pair"
+      }
+    ],
+    "providerInfo": [
+      {
+        "name": "HTTPS with every model type",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["llm", "systemone", "image", "speech"]
+            },
+            "runtime:tools": {
+              "tool_names": ["memory_search", "web_search", "web_fetch"]
+            }
+          }
+        },
+        "requires": ["speech", "systemone"],
+        "expect": "oauth",
+        "requiresTools": ["web_fetch"]
+      },
+      {
+        "name": "local model only",
+        "base": "http://localhost:3000/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["pairing", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["llm"]
+            }
+          }
+        },
+        "requires": ["llm"],
+        "expect": "pairing"
+      },
+      {
+        "name": "speech is text-to-speech",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["speech"]
+            }
+          }
+        },
+        "requires": ["speech"],
+        "expect": "oauth"
+      },
+      {
+        "name": "speech does not advertise transcription",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["speech"]
+            }
+          }
+        },
+        "requires": ["stt"],
+        "expect": "stop"
+      },
+      {
+        "name": "voice and tts are unknown type names",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["voice", "tts"]
+            }
+          }
+        },
+        "requires": ["speech"],
+        "expect": "stop"
+      },
+      {
+        "name": "inference alone cannot satisfy a tool requirement",
+        "base": "http://localhost:3000/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["pairing", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["llm"]
+            }
+          }
+        },
+        "requires": ["runtime:tools"],
+        "expect": "stop"
+      },
+      {
+        "name": "runtime only",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "runtime:tools": {
+              "tool_names": ["web_fetch"]
+            }
+          }
+        },
+        "requires": ["runtime:tools"],
+        "expect": "oauth"
+      },
+      {
+        "name": "runtime with account-specific tools only",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "runtime:tools": {
+              "tool_names": []
+            }
+          }
+        },
+        "requires": ["runtime:tools"],
+        "requiresTools": [],
+        "expect": "oauth"
+      },
+      {
+        "name": "required provider-wide tool absent",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "runtime:tools": {
+              "tool_names": ["web_search"]
+            }
+          }
+        },
+        "requires": ["runtime:tools"],
+        "requiresTools": ["web_fetch"],
+        "expect": "stop"
+      },
+      {
+        "name": "every required provider-wide tool must be offered",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "runtime:tools": {
+              "tool_names": ["web_fetch"]
+            }
+          }
+        },
+        "requires": ["runtime:tools"],
+        "requiresTools": ["web_fetch", "web_search"],
+        "expect": "stop"
+      },
+      {
+        "name": "tool names match exactly",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "runtime:tools": {
+              "tool_names": ["Web_Fetch"]
+            }
+          }
+        },
+        "requires": ["runtime:tools"],
+        "requiresTools": ["web_fetch"],
+        "expect": "stop"
+      },
+      {
+        "name": "missing public tool list",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "runtime:tools": {}
+          }
+        },
+        "requires": ["runtime:tools"],
+        "requiresTools": ["web_fetch"],
+        "expect": "stop"
+      },
+      {
+        "name": "duplicate tool name",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "runtime:tools": {
+              "tool_names": ["web_fetch", "web_fetch"]
+            }
+          }
+        },
+        "requires": ["runtime:tools"],
+        "requiresTools": ["web_fetch"],
+        "expect": "stop"
+      },
+      {
+        "name": "empty tool name",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "runtime:tools": {
+              "tool_names": ["web_fetch", ""]
+            }
+          }
+        },
+        "requires": ["runtime:tools"],
+        "requiresTools": ["web_fetch"],
+        "expect": "stop"
+      },
+      {
+        "name": "absent model list",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {}
+          }
+        },
+        "requires": ["llm"],
+        "expect": "stop"
+      },
+      {
+        "name": "empty model list",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": []
+            }
+          }
+        },
+        "requires": ["llm"],
+        "expect": "stop"
+      },
+      {
+        "name": "duplicate model type",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["image", "image"]
+            }
+          }
+        },
+        "requires": ["image"],
+        "expect": "stop"
+      },
+      {
+        "name": "new types do not hide known ones",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["future", "image"]
+            }
+          }
+        },
+        "requires": ["image"],
+        "expect": "oauth"
+      },
+      {
+        "name": "do not assume a default language model",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["systemone"]
+            }
+          }
+        },
+        "requires": ["llm"],
+        "expect": "stop"
+      },
+      {
+        "name": "an app without a token cannot use bearer alone",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["bearer"],
+          "services": {
+            "runtime:tools": {
+              "tool_names": ["web_fetch"]
+            }
+          }
+        },
+        "requires": ["runtime:tools"],
+        "expect": "stop"
+      },
+      {
+        "name": "HTTP loopback cannot select OAuth",
+        "base": "http://localhost:3000/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["oauth", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["llm", "systemone", "image", "speech"]
+            },
+            "runtime:tools": {
+              "tool_names": ["memory_search", "web_search", "web_fetch"]
+            }
+          }
+        },
+        "requires": ["llm"],
+        "expect": "stop"
+      },
+      {
+        "name": "HTTPS cannot fall back to local pairing",
+        "base": "https://provider.example/pic",
+        "document": {
+          "pic_version": "2026-12-11",
+          "authentication": ["pairing", "bearer"],
+          "services": {
+            "models:inference": {
+              "model_types": ["llm"]
+            }
+          }
+        },
+        "requires": ["llm"],
+        "expect": "stop"
+      }
+    ],
+    "rejectBeforeNetwork": [
+      "http://host.example",
+      "http://localhost.example",
+      "http://127.1",
+      "http://2130706433",
+      "https://me@provider.example",
+      "https://provider.example/team/%2e%2e/pic",
+      "https://provider.example/pic?token=x",
+      "https://provider.example/pic#fragment"
+    ],
+    "authorization": [
+      {
+        "name": "same token type on the wire, distinct authority",
+        "credential": "run with RT",
+        "path": "/pic/mcp",
+        "request": "stateless tools/list",
+        "status": 200
+      },
+      {
+        "name": "OAuth needs no prior open",
+        "credential": "OAuth /pic/mcp runtime:tools",
+        "path": "/pic/mcp",
+        "request": "stateless tools/list",
+        "status": 200
+      },
+      {
+        "name": "older OAuth client",
+        "credential": "OAuth /pic/mcp runtime:tools",
+        "path": "/pic/mcp",
+        "request": "initialize 2025-11-25",
+        "status": 200
+      },
+      {
+        "name": "no downgrade",
+        "credential": "run with RT",
+        "path": "/pic/mcp",
+        "request": "stateless tools/list without MCP-Protocol-Version",
+        "status": 400
+      },
+      {
+        "name": "no fallback",
+        "credential": "ambiguous bearer",
+        "path": "/pic/mcp",
+        "request": "stateless tools/list",
+        "status": 401
+      },
+      {
+        "name": "wrong audience",
+        "credential": "OAuth /pic/sessions runtime:tools",
+        "path": "/pic/mcp",
+        "request": "stateless tools/list",
+        "status": 401
+      },
+      {
+        "name": "no session authority",
+        "credential": "OAuth /pic/mcp runtime:tools",
+        "path": "/pic/sessions",
+        "request": "open runtime:tools",
+        "status": 401
+      },
+      {
+        "name": "run cannot mint runs",
+        "credential": "run with RT",
+        "path": "/pic/sessions",
+        "request": "open runtime:tools",
+        "status": 401
+      },
+      {
+        "name": "no implicit inference",
+        "credential": "OAuth /pic/mcp runtime:tools",
+        "path": "/pic/tokens/models",
+        "request": "GET",
+        "status": 401
+      },
+      {
+        "name": "no implicit tools",
+        "credential": "run with inference only",
+        "path": "/pic/mcp",
+        "request": "stateless tools/list",
+        "status": 403
+      },
+      {
+        "name": "no scope expansion",
+        "credential": "OAuth /pic/sessions models:inference",
+        "path": "/pic/sessions",
+        "request": "open runtime:tools",
+        "status": 403
+      }
+    ],
+    "transitions": [
+      {
+        "given": "a provider offers web_search subject to approval and an account has connected a private service",
+        "when": "GET /pic/info before sign-in",
+        "expect": "advertise web_search and omit the private service and its tools"
+      },
+      {
+        "given": "web_search is advertised but the current run cannot use or request it",
+        "when": "authenticated tools/list omits web_search",
+        "expect": "do not register web_search with the model or call it"
+      },
+      {
+        "given": "a private tool is absent from the public document",
+        "when": "authenticated tools/list includes that tool",
+        "expect": "use the authenticated definition for this run and respect required approvals"
+      },
+      {
+        "given": "metadata identifies another tenant or issuer",
+        "when": "discover",
+        "expect": "stop before registration"
+      },
+      {
+        "given": "provider changed while waiting",
+        "when": "old authorization callback",
+        "expect": "no exchange"
+      },
+      {
+        "given": "model-only session response includes runtime_url",
+        "when": "validate",
+        "expect": "reject before using run_token"
+      },
+      {
+        "given": "approved pairing",
+        "when": "wrong verifier",
+        "expect": "400 invalid_grant and no run"
+      },
+      {
+        "given": "approved pairing",
+        "when": "different browser origin",
+        "expect": "403 and no run"
+      },
+      {
+        "given": "approved pairing",
+        "when": "two simultaneous valid redemptions",
+        "expect": "one 201 and one 400 invalid_grant"
+      },
+      {
+        "given": "renewed session",
+        "when": "old bearer used",
+        "expect": "401"
+      },
+      {
+        "given": "pending owner decision",
+        "when": "client accepts URL",
+        "expect": "no execution"
+      },
+      {
+        "given": "approved call",
+        "when": "another app redeems the state",
+        "expect": "no execution"
+      },
+      {
+        "given": "approved call",
+        "when": "grant revoked before redemption",
+        "expect": "no execution and no new work under that grant"
+      },
+      {
+        "given": "plain HTTP pairing with an active run",
+        "when": "client reloads with the same saved address",
+        "expect": "no restored secrets or service calls before fresh pairing"
+      },
+      {
+        "given": "pending code and active run on plain HTTP",
+        "when": "provider restarts at the same address",
+        "expect": "reject the code and bearer, require fresh pairing"
+      },
+      {
+        "given": "persisted credentials on an authenticated local channel",
+        "when": "provider identity changes at the same address",
+        "expect": "send no secrets, require a new trust decision and authorization"
+      },
+      {
+        "given": "trusted device with external networking disabled",
+        "when": "owner approves a fresh loopback pairing for a free local model",
+        "expect": "allow inference without billing, an internet account or a relay"
+      },
+      {
+        "given": "public client ID with prior consent and a verified publisher",
+        "when": "new native authorization with only a loopback callback and PKCE as proof",
+        "expect": "ask again, issue a separate grant on consent, inherit no spending or permissions"
+      },
+      {
+        "given": "direct MCP registration by metadata document",
+        "when": "returned client_id differs from the document URL",
+        "expect": "stop before authorization"
+      },
+      {
+        "given": "direct MCP registration by metadata document",
+        "when": "destination resolves to a private address",
+        "expect": "no connection"
+      },
+      {
+        "given": "valid OAuth callback",
+        "when": "different browser session presents it",
+        "expect": "no exchange"
+      },
+      {
+        "given": "client without metadata document support",
+        "when": "first dynamic registration with valid metadata",
+        "expect": "201 without a developer account or initial access token"
+      },
+      {
+        "given": "two active runs under one grant",
+        "when": "owner closes the first",
+        "expect": "first bearer rejected, second bearer retains only its own services"
+      },
+      {
+        "given": "run bearer for one tenant",
+        "when": "another tenant on the same origin receives it",
+        "expect": "401 and no dispatch"
+      },
+      {
+        "given": "authenticated service request",
+        "when": "same-origin redirect",
+        "expect": "client stops without forwarding the bearer"
+      },
+      {
+        "given": "temporary permission expiring at T",
+        "when": "renew the run before T and call at T",
+        "expect": "permission expired even with the new bearer"
+      },
+      {
+        "given": "direct MCP context ending at T",
+        "when": "OAuth refresh followed by a call at T",
+        "expect": "fresh context cannot inherit the old run permission"
+      },
+      {
+        "given": "two stateless requests for one direct MCP grant",
+        "when": "first requests arrive concurrently",
+        "expect": "one context with one absolute deadline"
+      },
+      {
+        "given": "direct MCP grant with two negotiated sessions",
+        "when": "one receives a run permission",
+        "expect": "no transfer to the other session"
+      },
+      {
+        "given": "closed direct MCP context with an approved call",
+        "when": "retry in a new context under the same grant",
+        "expect": "no execution"
+      },
+      {
+        "given": "owner signed in to the review page",
+        "when": "browser posts a decision without valid CSRF protection",
+        "expect": "no decision or execution"
+      },
+      {
+        "given": "pending pairing",
+        "when": "another page tries to frame the decision screen",
+        "expect": "browser blocks framing"
+      },
+      {
+        "given": "pending request at its decision deadline",
+        "when": "owner submits approval",
+        "expect": "no approval or dispatch"
+      },
+      {
+        "given": "one approved call",
+        "when": "two simultaneous matching redemptions",
+        "expect": "only one claim and at most one execution of the stored call"
+      },
+      {
+        "given": "one approved call",
+        "when": "upstream definition changes before redemption",
+        "expect": "no execution, require a new decision"
+      },
+      {
+        "given": "approved tool without spending consent",
+        "when": "tool would incur a charge",
+        "expect": "no billable dispatch"
+      },
+      {
+        "given": "one unit left in a shared limit",
+        "when": "two authorized runs concurrently request one unit each",
+        "expect": "at most one reservation succeeds, only reserved work can start"
+      },
+      {
+        "given": "plan funds exhausted and paid credit available but unauthorized",
+        "when": "billable operation",
+        "expect": "no funding switch or dispatch"
+      },
+      {
+        "given": "approved paid operation",
+        "when": "maximum cost or available balance is unknown",
+        "expect": "no billable dispatch"
+      },
+      {
+        "given": "reserved operation with unknown outcome",
+        "when": "same operation retried before reconciliation",
+        "expect": "retain the reservation, no duplicate work or charge"
+      },
+      {
+        "given": "two units reserved and one used",
+        "when": "settlement repeated after grant revocation",
+        "expect": "charge one unit once and release one unit once"
+      }
+    ]
+  }
+}

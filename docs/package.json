@@ -1,0 +1,45 @@
+{
+  "name": "protocols-docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./setup": "./lib/setup.ts"
+  },
+  "scripts": {
+    "build": "bun --bun vocs build && bun scripts/export.ts",
+    "check-links": "bun scripts/check-links.ts",
+    "dev": "vocs dev --port 3001",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome format --write"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "mdast-util-mdx": "^3.0.0",
+    "mdast-util-to-hast": "^13.2.1",
+    "mdast-util-to-string": "^4.0.0",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "typebox": "1.3.27",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.0.0",
+    "vfile": "^6.0.3",
+    "vite": "^8",
+    "vocs": "2.14.1",
+    "waku": "1.0.0-rc.5"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/estree": "^1.0.9",
+    "@types/js-yaml": "^4.0.9",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^26.2.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "typescript": "^6.0.3"
+  }
+}

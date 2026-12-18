@@ -1,0 +1,69 @@
+{
+  "description": "RuntimeMCP.md transport. Replace $id with the JSON request id. Stream one byte at a time. A stall keeps HTTP open. Oversize appends 64 MiB without a newline.",
+  "approval": {
+    "name": "送信",
+    "header": "=?base64?6YCB5L+h?=",
+    "arguments": { "to": "team" },
+    "card": { "title": "Send" },
+    "states": ["ap-1", "  opaque 🔑 +/=  ", "v3\n\\/"]
+  },
+  "replies": [
+    {
+      "case": "json",
+      "type": "application/json",
+      "wire": "{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":{\"ok\":\"✓\"}}",
+      "expect": "ok"
+    },
+    {
+      "case": "stream",
+      "type": "Text/Event-Stream; charset=utf-8",
+      "wire": ": keep-alive\r\n\r\nevent: message\r\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progress\":1}}\r\n\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":$id,\r\ndata: \"result\":{\"ok\":\"✓\"}}\r\n\r\n",
+      "stall": true,
+      "expect": "ok"
+    },
+    {
+      "case": "error",
+      "type": "text/event-stream",
+      "wire": "data:{\"jsonrpc\":\"2.0\",\"id\":$id,\"error\":{\"code\":-32602,\"message\":\"refused\"}}\n\n",
+      "expect": "refused"
+    },
+    {
+      "case": "wrong id",
+      "type": "application/json",
+      "wire": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}",
+      "expect": "id mismatch"
+    },
+    {
+      "case": "wrong error",
+      "type": "text/event-stream",
+      "wire": "data: {\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32602}}\n\n",
+      "expect": "id mismatch"
+    },
+    {
+      "case": "lost",
+      "type": "text/event-stream",
+      "wire": ": sent\n\ndata: {\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":{}}\n",
+      "expect": "outcome unknown"
+    },
+    {
+      "case": "oversize",
+      "type": "text/event-stream",
+      "wire": "data: ",
+      "expect": "too large"
+    },
+    {
+      "case": "cancel",
+      "type": "text/event-stream",
+      "wire": ": sent\n\n",
+      "stall": true,
+      "expect": "cancel"
+    },
+    {
+      "case": "timeout",
+      "type": "text/event-stream",
+      "wire": ": sent\n\n",
+      "stall": true,
+      "expect": "timeout"
+    }
+  ]
+}

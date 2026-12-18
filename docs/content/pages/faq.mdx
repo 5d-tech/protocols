@@ -1,0 +1,116 @@
+---
+title: FAQ
+description: Short answers to common questions about Agency, Portal, axe and aex.
+---
+
+## The project
+
+### Why new protocols?
+
+Because two things we needed had no standard that fit. Good protocols exist for parts of the problem, and we build on them: MCP for tools, the OpenAI-compatible Chat Completions API for models, HTTP and Server-Sent Events for transport.
+
+What was missing is a session between a person and an agent that keeps a full, replayable log and can carry an interface of the agent's own. That is Portal, and the interface is a [scene](./concepts/scenes.mdx). Also missing is a definition of an agent together with what its host, the system that runs it, provides: models without keys, tools and approvals. That is axe.
+
+[Open protocols](./concepts/open-protocols.mdx) compares them with A2A, AG-UI, MCP Apps and container images.
+
+### Who owns Portal and axe?
+
+5D, the company behind Agency, wrote them and maintains them today. They are open specifications. If they're adopted beyond Agency, we intend to hand them to an independent governing body.
+
+### Does Agency use other open protocols?
+
+Yes. Agency uses MCP for runtime tools and for the services a person connects to their account. It publishes public agents for discovery through ARD, at `/.well-known/ard.json`.
+
+### What do Portal and axe each do?
+
+[Portal](./protocols/portal/index.mdx) is how a client talks to a running agent: commands, streamed events and scenes. [axe](./protocols/axe/index.mdx) is how an agent is packed and run, and what its host provides, including models and runtime tools.
+
+### Can I use them without Agency?
+
+Yes. A Portal server runs anywhere that can serve HTTP. The [echo example](./protocols/portal/client-server.mdx) runs with no model, no virtual machine and no account. An axe agent brings its own program, named by the manifest's `entrypoint`, so you choose the harness and the language.
+
+With a [local PIC profile](./cli/own-model.mdx), `aex` can supply models, memory and services such as web search on your computer. A direct `--api-url` run supplies model access alone.
+
+## Setting up
+
+### Do I need an Agency account?
+
+You need an Agency account to use Agency's models and tools, publish to its index or download a private agent.
+
+Once `aex` is installed, you can run a local agent without signing in. Run `aex setup` to [connect your own providers](./cli/own-model.mdx). Use `aex pic list` to see your profiles and `aex pic use personal` to select a profile named `personal`.
+
+### Do I need Bun?
+
+Not for your own agent. `aex` needs Node.js 22 or later, and the starter builds with `npm`. The agent runs with Bun inside the virtual machine, which `aex` supplies.
+
+You need Bun on your machine only to run the [example agents](https://github.com/5d-tech/agents) directly, such as Tally and the echo server.
+
+### Which machines can run an agent locally?
+
+`aex run` starts a virtual machine, and that is tested on Apple silicon Macs. `aex doctor` checks whether your machine is set up for it.
+
+### Where are the SDK packages?
+
+On npm. `aex init` adds the ones the starter needs to the project's `package.json`, at the versions that `aex` was built with. After you upgrade `aex`, run `aex sdk update` in the project, then `npm install`. [Install the packages](./sdks/index.mdx#install-the-packages)
+
+### Can I read the docs as Markdown?
+
+Each page has a "View as Markdown" entry in its Ask AI menu, and [llms.txt](/llms.txt) lists every page and specification as Markdown, for a coding agent.
+
+## Building
+
+### Which SDK should I start with?
+
+If the agent has an interface of its own, use [scene-loop](./sdks/scene-loop.mdx). If it is a conversation, start from `aex init`, which uses @portal-protocol/core and @5d-tech/agent-core. [Choose a shape](./sdks/index.mdx) covers the other cases.
+
+### Should my agent be a chat or a scene?
+
+A chat is a good default, and many agents need nothing more. Build a [scene](./concepts/scenes.mdx) when the person should do something other than type: move a piece, edit a board, watch something change. A scene doesn't replace the conversation. The agent keeps both, and a person can decline the scene.
+
+### How is a scene different from an MCP App?
+
+An MCP App gives one tool an interface, inside a chat client that supports it. A scene is the agent's own interface, with state that lasts for the session, and the person and the model both act in it. [Scenes and MCP Apps](./concepts/open-protocols.mdx#scenes-and-mcp-apps) compares them.
+
+### Does every click in a scene call the model?
+
+No. Your code answers an event unless it asks for a model turn. A click that only changes the state is handled at once, and costs nothing. [When the model is called](./sdks/scene-loop.mdx#when-the-model-is-called)
+
+### Does my agent hold API keys?
+
+No. It calls a model by alias, and the host's model broker serves it. It calls runtime tools through the host, which holds the credentials for search, payments and the person's connected services. [Let it do things](./tutorials/permissions.mdx)
+
+### Can I write an agent in a language other than TypeScript?
+
+Yes. The SDKs are TypeScript, but the protocols are not. Serve Portal on `HOST:PORT`, name the start command in `entrypoint`, and call the model broker and runtime tools over HTTP. [axe](./protocols/axe/index.mdx) and [Portal](./protocols/portal/index.mdx) have the requests, and the [Portal](./protocols/portal/specification/Portal.mdx) and [axe](./protocols/axe/specification/README.mdx) specifications have every rule.
+
+## Running
+
+### What does `aex run` do with no flags?
+
+It uses your saved PIC profile, or `agency` by default. If Agency is selected and you are signed out, the terminal offers sign-in, local setup and your existing profiles. It opens a terminal chat, which can also show scenes when the terminal supports graphics. `--web` opens the browser client. `--serve` starts the agent with no client. [Run an agent](./cli/aex.mdx#run-an-agent)
+
+### Why can I chat with an agent but not see its scene?
+
+A client asks before it shows a scene, because a scene is code from the agent. In the terminal chat, "Scene pending" appears above the message field: press Ctrl+] to open the scene. In the web client, approve the prompt.
+
+Run `aex scenes install` if Chromium is missing, then press Ctrl+] to retry. The terminal can draw scenes with the Kitty graphics protocol or open a desktop window. On a machine without either, use `--web` with a compatible web client. [Scenes in the terminal](./cli/aex.mdx#scenes-in-the-terminal)
+
+### Why can't my agent reach a model server on localhost?
+
+In a [local PIC profile](./cli/own-model.mdx#set-up-a-local-profile), the provider runs on your computer and can reach a server on `127.0.0.1`. With `--api-url`, the agent connects from inside the virtual machine. There, `localhost` refers to the VM. Use an address the VM can reach.
+
+### Why did the host ask again after I granted a permission?
+
+When you resume a local chat, permissions are tied to the PIC profile and its provider bindings. Switching profiles can require new grants. Some actions still need a decision each time, such as a payment, or a fetch from a site the agent has not used before. The agent waits while you decide, then carries on. [Approvals](./protocols/axe/approvals.mdx)
+
+### What is the difference between `--public` and `--open`?
+
+Both list the agent for anyone to use on Agency. With `--open`, anyone can also download the agent file and run it on their own machine. Without either flag, only the members of your namespace can see it. [Publish to the index](./agency/publish.mdx)
+
+## Design
+
+### Why does Portal use HTTP and Server-Sent Events, and not JSON-RPC?
+
+Portal is built around the stream. Most of what happens in a session is the agent sending events, not a client waiting for a reply, so the design starts there. Durable events carry sequence numbers, so a client can reconnect from the last one it saved. Each command carries an ID the client chose, so it can safely send again when the network leaves the result unknown.
+
+Portal's command envelope already carries an ID, so a JSON-RPC envelope around it would add nothing. [Common event sequences](./protocols/portal/sequences.mdx) shows the stream at work.

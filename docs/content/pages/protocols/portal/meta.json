@@ -1,0 +1,14 @@
+{
+  "title": "Portal",
+  "pages": [
+    "index",
+    "client-server",
+    "authentication",
+    "sequences",
+    "events",
+    "scenes",
+    "specification/README",
+    "specification/Portal",
+    "specification/HTML_SNIPPETS"
+  ]
+}

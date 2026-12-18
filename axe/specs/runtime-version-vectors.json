@@ -1,0 +1,149 @@
+[
+  {
+    "name": "PIC launch without MCP",
+    "PIC_VERSION": "2026-12-11",
+    "AGRT_VERSION": null,
+    "runtimeVersion": null,
+    "minimum": "2026-12-11",
+    "version": "2026-12-11",
+    "compatible": true
+  },
+  {
+    "name": "use the earliest valid date across both launch names and MCP",
+    "PIC_VERSION": "2026-12-11",
+    "AGRT_VERSION": "2026-12-13",
+    "runtimeVersion": "2026-12-12",
+    "minimum": "2026-12-12",
+    "version": "2026-12-11",
+    "compatible": false
+  },
+  {
+    "name": "malformed PIC date still permits an older guest declaration",
+    "PIC_VERSION": "2026-02-29",
+    "AGRT_VERSION": "2026-12-11",
+    "runtimeVersion": null,
+    "minimum": "2026-12-11",
+    "version": "2026-12-11",
+    "compatible": true
+  },
+  {
+    "name": "both sources at the minimum",
+    "AGRT_VERSION": "2026-12-11",
+    "runtimeVersion": "2026-12-11",
+    "minimum": "2026-12-11",
+    "version": "2026-12-11",
+    "compatible": true
+  },
+  {
+    "name": "launch without RT",
+    "AGRT_VERSION": "2026-12-11",
+    "runtimeVersion": null,
+    "minimum": "2026-12-11",
+    "version": "2026-12-11",
+    "compatible": true
+  },
+  {
+    "name": "RT alone",
+    "AGRT_VERSION": null,
+    "runtimeVersion": "2027-01-02",
+    "minimum": "2026-12-11",
+    "version": "2027-01-02",
+    "compatible": true
+  },
+  {
+    "name": "older launcher",
+    "AGRT_VERSION": "2026-12-11",
+    "runtimeVersion": "2027-01-02",
+    "minimum": "2027-01-01",
+    "version": "2026-12-11",
+    "compatible": false
+  },
+  {
+    "name": "older RT",
+    "AGRT_VERSION": "2027-01-02",
+    "runtimeVersion": "2026-12-11",
+    "minimum": "2027-01-01",
+    "version": "2026-12-11",
+    "compatible": false
+  },
+  {
+    "name": "legacy host",
+    "AGRT_VERSION": null,
+    "runtimeVersion": null,
+    "minimum": "2026-12-11",
+    "version": null,
+    "compatible": false
+  },
+  {
+    "name": "schema version is not a date",
+    "AGRT_VERSION": "2",
+    "runtimeVersion": null,
+    "minimum": "2026-12-11",
+    "version": null,
+    "compatible": false
+  },
+  {
+    "name": "unpadded month",
+    "AGRT_VERSION": "2027-1-01",
+    "runtimeVersion": null,
+    "minimum": "2026-12-11",
+    "version": null,
+    "compatible": false
+  },
+  {
+    "name": "invalid day",
+    "AGRT_VERSION": null,
+    "runtimeVersion": "2027-02-29",
+    "minimum": "2026-12-11",
+    "version": null,
+    "compatible": false
+  },
+  {
+    "name": "invalid month",
+    "AGRT_VERSION": "2027-13-01",
+    "runtimeVersion": "2026-12-11",
+    "minimum": "2026-12-11",
+    "version": "2026-12-11",
+    "compatible": true
+  },
+  {
+    "name": "leap day",
+    "AGRT_VERSION": "2028-02-29",
+    "runtimeVersion": null,
+    "minimum": "2026-12-11",
+    "version": "2028-02-29",
+    "compatible": true
+  },
+  {
+    "name": "timestamp",
+    "AGRT_VERSION": null,
+    "runtimeVersion": "2027-01-01T00:00:00Z",
+    "minimum": "2026-12-11",
+    "version": null,
+    "compatible": false
+  },
+  {
+    "name": "malformed minimum",
+    "AGRT_VERSION": "2026-12-11",
+    "runtimeVersion": "2026-12-11",
+    "minimum": "2026-02-30",
+    "version": "2026-12-11",
+    "compatible": false
+  },
+  {
+    "name": "year zero",
+    "AGRT_VERSION": "0000-01-01",
+    "runtimeVersion": null,
+    "minimum": "2026-12-11",
+    "version": null,
+    "compatible": false
+  },
+  {
+    "name": "whitespace",
+    "AGRT_VERSION": null,
+    "runtimeVersion": "2027-01-01 ",
+    "minimum": "2026-12-11",
+    "version": null,
+    "compatible": false
+  }
+]

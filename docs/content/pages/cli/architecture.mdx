@@ -1,0 +1,53 @@
+---
+title: AEX architecture
+description: Follow a local launch from profile selection to a running agent, and see where Portal, axe and PIC fit together.
+---
+
+Suppose an agent writes a story and illustrates it. You want Agency to supply the language model and memory, and OpenRouter to supply an image model. Which part of the application needs to change?
+
+With `aex run . --pic artwork`, the choice lives in the `artwork` profile. The agent asks for the model aliases it already declares, `default` and `art`. You can still use the terminal or open the same run in a browser.
+
+## One run, four choices
+
+```text
+Terminal, browser or another client
+               │
+               │ Portal · turns, events and scenes
+               ▼
+      Agent in the local VM
+               │
+               │ PIC · one session for this run
+               ├── Model broker ─┬── default ──► Agency
+               │                 └── art ──────► OpenRouter
+               └── Runtime MCP ───── memory ───► Agency
+```
+
+| Choice | What decides it in this example |
+| --- | --- |
+| Intelligence | The [PIC profile](./aex.mdx#choose-a-pic-profile) supplies model access and context, including memory and connected accounts. |
+| Client | `--tui`, `--web` or a separate [Portal client](../protocols/portal/index.mdx) handles the conversation. |
+| Hosting | `aex run` boots a local virtual machine. Remote inference still leaves the agent running on your machine. |
+| Agent | The [axe bundle](../protocols/axe/specification/file-format.mdx) contains the code, its own tools and a manifest describing what it needs. |
+
+These choices can vary independently within the agent's requirements. For example, a replacement for `art` must support image generation. Moving to a different host requires a host that can run the bundle.
+
+## How a profile becomes a session
+
+A profile is a saved choice. A PIC session is the access a particular run receives. The agent uses the same [model broker](../protocols/axe/specification/ModelBroker.mdx) and [runtime MCP](../protocols/axe/runtime.mdx) interfaces across three ways to supply that access.
+
+| Profile | Who opens the session | When to choose it |
+| --- | --- | --- |
+| Agency | AEX uses your Agency sign-in to request a session for the agent. | You want a ready-made setup. |
+| Configured | AEX uses [@pic-protocol/core](../sdks/pic-protocol.mdx) to assemble providers on your machine. It can delegate models or context to Agency. | You want to choose providers, credentials or memory without writing code. |
+| Custom | AEX calls your trusted module's `launch(input)` or connects to a session your server already provisioned. | You need routing by alias, your own policy or an existing PIC service. |
+
+A [configured split](./own-model.mdx#combine-agency-and-local-providers) sends **all** model aliases to one side and keeps context together on the other. The story example needs a [custom module](../sdks/pic-protocol.mdx#write-a-custom-pic-module). It opens Agency with `art` excluded, binds `art` to OpenRouter and returns a single session with both sets of aliases. Agency still handles memory and approvals. Either model provider can see context the agent includes in its requests.
+
+## What AEX manages during a run
+
+1. **Prepare.** AEX resolves `--pic` or the saved default, reads the manifest and selects a new or saved conversation. The built-in default is `agency`.
+2. **Open PIC.** AEX resolves model requirements and grants with the selected implementation. For configured and custom profiles, AEX exposes the session through a local listener. The VM gets access through the [axe process contract](../protocols/axe/specification/agent-process.mdx). Provider accounts stay on the host or upstream service.
+3. **Connect the client.** Once the agent is healthy, the client talks to it over Portal. Its bearer authorizes access to the agent. The agent uses a separate credential to call PIC. An approval request goes to the provider responsible for context.
+4. **Close.** AEX stops the VM, closes any local listener and releases Agency sessions it opened, including when startup fails. A custom module cleans up its resources through `dispose()`. An existing server retains its upstream session. Resuming a saved conversation opens PIC again and may require fresh grants.
+
+For inference alone, [a direct model endpoint](./own-model.mdx#direct-endpoints) bypasses PIC. That path omits runtime MCP and alias resolution.

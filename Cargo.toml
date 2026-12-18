@@ -1,0 +1,38 @@
+# Cargo workspace for the Rust crates in this repository. The Portal SDK is
+# TypeScript only (`@portal-protocol/core`, in 5d-tech/packages); these crates are agrt clients.
+#
+#   axe/packages/rust/mcp-client       the RT (runtime MCP) client
+#   axe/packages/rust/agent-telemetry  span capture; a dev-dependency of
+#                                      mcp-client's trace-context tests
+
+[workspace]
+resolver = "3"
+members = [
+    "axe/packages/rust/mcp-client",
+    "axe/packages/rust/agent-telemetry",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+# rustls with the NATIVE root store, not the compiled-in webpki roots: a sandbox
+# may reach its host through TLS interception (to swap a placeholder for the
+# real credential on the wire) and installs that CA in the guest's system
+# store. With compiled-in roots, every HTTPS call to RT and the telemetry relay
+# fails at the handshake.
+reqwest = { version = "0.12", default-features = false, features = ["gzip", "json", "rustls-tls-native-roots", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "process", "io-util", "signal"] }
+tokio-util = "0.7"
+tracing = "0.1"
+# Registry only: no `fmt` or `env-filter`, which pull in regex and ANSI crates.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+uuid = { version = "1", features = ["v4", "v7"] }

@@ -1,0 +1,71 @@
+---
+title: Open protocols
+description: Why Agency is built on two open protocols, and what they add to the standards that already exist.
+---
+
+An agent you build should not belong to one app. The person should be able to reach it from any client, and you should be able to run it on any host. That only works if the parts in between are open, so Agency is built on two open protocols.
+
+**[Portal](../protocols/portal/index.mdx)** is how a client talks to a running agent: sessions, turns, streamed events and scenes. Clients and agents implement it. The Agency app is one client, `aex`, the command line, has another, and you can write your own.
+
+**[axe](../protocols/axe/index.mdx)** is how an agent is described, packed and run, and what its host gives it: models, runtime tools and approvals. Agents and hosts implement it. Agency is one host, and `aex` is a small one that runs on your machine.
+
+The host connects the agent to [Personal Intelligence and Context (PIC)](./pic.mdx). You can keep the same agent and client while changing which provider supplies models, memory and connected accounts.
+
+The two protocols meet in one place: a running axe agent serves Portal. A client doesn't need to know how the agent is packed or hosted, and a host doesn't need to know which client will connect.
+
+5D, the company behind Agency, wrote Portal and axe and maintains them today. They are open specifications. If they're adopted beyond Agency, we intend to hand them to an independent governing body.
+
+## Built on what exists
+
+We use an existing standard wherever one fits.
+
+- **HTTP and Server-Sent Events** carry Portal. There is no custom transport.
+- **MCP** is how an agent reaches its tools. The runtime tools that a host gives an axe agent are an MCP profile, and a person's connectors are remote MCP servers.
+- **The OpenAI-compatible Chat Completions API** is how an agent calls a model. The PIC model broker serves it, so most model libraries work unchanged.
+- **Zip** is the agent file. Any tool can open one.
+
+Portal doesn't prescribe how a client finds an agent, so an agent can be listed in any discovery format. On Agency, public agents are listed for ARD (Agentic Resource Discovery): a manifest at `/.well-known/ard.json` points at a search API, so other directories can find them.
+
+## What was missing
+
+Two things had no standard that fit, and each became a protocol.
+
+**A session between a person and an agent.** Portal keeps every session as a numbered event log. A client that loses its connection resumes from the last event it saw. A session can be moved to another device or forked from its log. And an agent can ship a [scene](./scenes.mdx): its own interface, for the whole session.
+
+**An agent with the services it relies on.** A container image can pack any program, but it says nothing about what an agent needs once it runs. axe defines the agent and the host's side together: model access with no API keys in the agent, runtime tools, and the approvals that the agent's owner gives.
+
+The nearest existing standards each cover a part. We could have extended one of them, but the session log and scenes are the centre of Portal, not an addition to something else, and the same is true of the host services in axe.
+
+| Standard | What it is for | What Portal or axe adds |
+| --- | --- | --- |
+| **A2A** | Agents working with other agents: one hands a task to another and follows its progress. | Portal is for a person's client and an agent: a session kept as a log, which can be resumed and forked, and scenes. |
+| **AG-UI** | Connecting an agent to the frontend built for it, with streamed events and shared state. | In Portal the agent keeps the session's log and can ship its own interface, so a client that has never seen the agent can open it and resume it later. |
+| **MCP** | Connecting a model to tools. The client runs the model's loop. | In Portal the agent runs the loop, so each agent brings its own program around the model. axe agents use MCP for their tools. |
+| **MCP Apps** | An interface that a tool shows inside a conversation. | A scene is the agent's own interface, not one tool's. See below. |
+| **Container images** | Packing and running any program. | axe adds the manifest and the host services that an agent can rely on. |
+
+## Scenes and MCP Apps
+
+MCP Apps is the closest standard to scenes, and the two look alike: both send HTML that the client runs in an isolated frame, and in both the person can click, drag and type. They differ in what the interface belongs to.
+
+| | MCP Apps | Scenes |
+| --- | --- | --- |
+| **Who ships it** | An MCP server, as the interface of one of its tools. | The agent, as its own interface. |
+| **When it appears** | When the model calls that tool. | When the agent shows it, at any point in the session. |
+| **Where it sits** | In the conversation. A client may also offer full screen or a floating window. | In its own surface, beside or in place of the conversation. |
+| **Who runs the model** | The client. The interface can call the server's tools and send a message to the chat. | The agent. An action in the scene goes to the agent's own code, which decides whether to call the model. |
+| **Where the state lives** | In the server and the view. Keeping a view's state is not yet part of the standard. | In the agent, for the whole session. |
+
+So an MCP App adds an interface to a tool, and the conversation stays the medium. A scene is a different medium: the agent's own place, where the person and the model both act.
+
+Use an MCP App to give one tool an interface in any chat client that supports it. Use a scene when the interface is the agent.
+
+The two work together. An agent with a scene can use MCP tools, and Agency connects a person's MCP servers to their agents.
+
+## Use them without Agency
+
+Nothing in Portal or axe requires Agency.
+
+- **Serve Portal from any program.** The [standalone example](../protocols/portal/client-server.mdx) is one file with no VM and no model, and [Host a remote agent](../tutorials/remote-agent.mdx) adds OAuth sign-in on your own server.
+- **Write your own client.** The [Portal specification](../protocols/portal/specification/Portal.mdx) and its conformance vectors are in [5d-tech/protocols](https://github.com/5d-tech/protocols).
+- **Run an axe agent on your own host.** The [axe overview](../protocols/axe/index.mdx) lists what a host must provide.

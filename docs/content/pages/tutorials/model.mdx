@@ -1,0 +1,135 @@
+---
+title: Make it smart
+description: See how your agent uses a model, and shape what the model knows.
+---
+
+Your agent is a program, and the model is a service that it calls. In this tutorial you change what the program sends to the model, and watch the agent change with it.
+
+You need the agent from [Create your first agent](./first-agent.mdx). The first three steps below are small edits to `src/agent.ts`. After each edit, stop the agent if it is running, then build and run:
+
+```sh
+npm run build
+aex run .
+```
+
+## Read the turn
+
+Open `src/agent.ts` and find `runTurn`. It runs once for every message the person sends, and it does three things.
+
+**It builds the list of messages for the model:**
+
+```ts
+const messages: ChatMessage[] = [{ role: "system", content: SYSTEM }];
+const earlier = eventsBeforeTurn(ctx.history, ctx.turnId);
+for (const turn of transcriptFromEvents(earlier, ctx.fileBase)) {
+  if (turn.role === "tool") continue;
+  const text = turn.blocks
+    .map((block) => (block.type === "text" ? block.text : ""))
+    .join("");
+  // Adds each earlier message to the list.
+  if (text) messages.push({ role: turn.role, content: text });
+}
+messages.push({ role: "user", content: contentText(ctx.prompt) });
+```
+
+**It calls the model once:**
+
+```ts
+const body = parseJsonText(
+  await postChatCompletion(
+    model,
+    { messages },
+    { signal: ctx.signal, timeoutMs: 120_000 },
+  ),
+);
+```
+
+**It sends the answer to the person:**
+
+```ts
+const message = ctx.message();
+message.text(readString(firstChoice(body)?.message.content) ?? "");
+message.end();
+```
+
+The first line is the instructions, the loop adds the conversation so far, and the last line adds the new message. `ctx` is what the SDK gives your program for this turn.
+
+The model sees the `messages` list and nothing else. The experiments below change that list, or skip the model.
+
+## Make it forget
+
+In that loop, comment out the line that adds each earlier message:
+
+```ts
+// if (text) messages.push({ role: turn.role, content: text });
+```
+
+Build, run, and have this conversation:
+
+1. Say `My name is Ada.`
+2. Ask `What is my name?`
+
+The agent says it doesn't know. A model remembers nothing between calls. It seemed to remember before only because your program sent it the whole conversation every time.
+
+Restore the line before you go on.
+
+## Tell it something
+
+A model knows what it learned in training, and what you send it. Add a second constant under the `SYSTEM` line near the top of the file:
+
+```ts
+const FACTS = "The shop opens at 9 and closes at 5. The wifi password is herring.";
+```
+
+Then replace the line that creates `messages` with this, so the facts go with every call:
+
+```ts
+const messages: ChatMessage[] = [
+  { role: "system", content: SYSTEM },
+  { role: "system", content: FACTS },
+];
+```
+
+Build, run, and ask `What is the wifi password?`
+
+The agent answers `herring`. It now knows something that no model was trained on. Here it is a line of text. In a real agent it could be a file, a database row, or what the agent remembered from last week. In every case the program decides what goes in the list.
+
+## Answer without the model
+
+Not every message needs a model. Add this at the top of `runTurn`:
+
+```ts
+// Some input needs no model. The program answers it.
+if (contentText(ctx.prompt).trim().toLowerCase() === "ping") {
+  const message = ctx.message();
+  message.text("pong");
+  message.end();
+  return;
+}
+```
+
+Build, run, and say `ping`.
+
+`pong` comes back at once. The `return` ends the turn before the code reaches the model, so no model was called. Your program chose to answer this one itself. An agent can do that for anything that code handles well, such as a button, a command or a lookup, and keep the model for what needs judgment.
+
+## Choose a model
+
+Your agent asks for a model by an alias, `default`. You can override it for one run. For example, with the Agency profile and a model from the [Agency catalog](../agency/models.mdx), run
+
+```sh
+aex run . --pic agency --model anthropic/claude-haiku-5.5
+```
+
+To try the starter with a model running on your own computer, follow [Run an agent offline with Ollama](./ollama.mdx).
+
+For a [local profile](../cli/own-model.mdx) named `personal`, use `aex pic edit personal` to search your provider's catalog. Run `aex run . --pic personal` to use the saved model. Try adding `--model` with another ID from that catalog and compare the replies. The override leaves the saved choice alone.
+
+## What you learned
+
+A model remembers nothing, and beyond its training it knows only what your program sends. Your program decides when to call it, and which model to call. So your program decides what the model sees, when it is called, and which model it is.
+
+That program is the harness from [What is an agent?](../concepts/what-is-an-agent.mdx).
+
+## Next
+
+So far your agent can only talk. [Let it do things](./permissions.mdx) by giving it a permission.

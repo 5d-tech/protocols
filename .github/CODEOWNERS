@@ -1,0 +1,6 @@
+# Changes to the protocols need approval from these owners. Paths with no
+# owner here need no code owner review.
+# https://docs.github.com/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+/portal/ @erikreppel
+/axe/ @erikreppel

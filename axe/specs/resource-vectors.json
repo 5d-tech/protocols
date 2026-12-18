@@ -1,0 +1,50 @@
+{
+  "valid": [
+    { "name": "minimum memory", "resources": { "memoryMiB": 256 } },
+    { "name": "maximum memory", "resources": { "memoryMiB": 32768 } },
+    { "name": "memory alone", "resources": { "memoryMiB": 2048 } },
+    { "name": "minimum CPU count", "resources": { "vcpus": 1 } },
+    { "name": "maximum CPU count", "resources": { "vcpus": 16 } },
+    { "name": "minimum disk", "resources": { "diskMiB": 1024 } },
+    { "name": "maximum disk", "resources": { "diskMiB": 131072 } },
+    {
+      "name": "memory, CPU count and disk",
+      "resources": { "memoryMiB": 2048, "vcpus": 2, "diskMiB": 16384 }
+    },
+    {
+      "name": "two vCPUs and two GiB",
+      "resources": { "memoryMiB": 2048, "vcpus": 2 }
+    }
+  ],
+  "invalid": [
+    { "name": "null request", "resources": null },
+    { "name": "bare number", "resources": 2048 },
+    { "name": "below minimum memory", "resources": { "memoryMiB": 255 } },
+    { "name": "above maximum memory", "resources": { "memoryMiB": 32769 } },
+    { "name": "fractional memory", "resources": { "memoryMiB": 2048.5 } },
+    { "name": "memory string", "resources": { "memoryMiB": "2048" } },
+    { "name": "null memory", "resources": { "memoryMiB": null } },
+    { "name": "below minimum CPU count", "resources": { "vcpus": 0 } },
+    { "name": "above maximum CPU count", "resources": { "vcpus": 17 } },
+    { "name": "fractional CPU count", "resources": { "vcpus": 1.5 } },
+    { "name": "CPU string", "resources": { "vcpus": "2" } },
+    { "name": "null CPU count", "resources": { "vcpus": null } },
+    { "name": "below minimum disk", "resources": { "diskMiB": 1023 } },
+    { "name": "above maximum disk", "resources": { "diskMiB": 131073 } },
+    { "name": "fractional disk", "resources": { "diskMiB": 2048.5 } },
+    { "name": "disk string", "resources": { "diskMiB": "2048" } },
+    { "name": "null disk", "resources": { "diskMiB": null } },
+    {
+      "name": "valid memory and CPU count with invalid disk",
+      "resources": { "memoryMiB": 2048, "vcpus": 2, "diskMiB": 0 }
+    },
+    {
+      "name": "valid memory with invalid CPU count",
+      "resources": { "memoryMiB": 2048, "vcpus": 17 }
+    },
+    {
+      "name": "valid CPU count with invalid memory",
+      "resources": { "memoryMiB": 255, "vcpus": 2 }
+    }
+  ]
+}

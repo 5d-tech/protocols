@@ -1,0 +1,97 @@
+{
+  "legacy": {
+    "version": 2,
+    "runtimeVersion": "2026-12-11",
+    "run": { "runtimeSessionId": "session-1", "timeZone": "Europe/Paris" },
+    "config": {
+      "model": {
+        "id": "example/chat",
+        "capabilities": ["vision"],
+        "reasoning": { "effort": "low" }
+      },
+      "tools": {
+        "bash": { "timeoutMs": 30000, "outputCapBytes": 1024 },
+        "files": { "enabled": true, "outputCapBytes": 1024 }
+      },
+      "budgets": {
+        "maxSteps": 8,
+        "pay": { "maxPaymentUsd": 1, "sessionSpendCapUsd": 10 }
+      }
+    },
+    "grants": { "memory": { "tier": "owned" }, "connectors": [] },
+    "requestable": [
+      "memory:shared",
+      "userSummary:read",
+      "connectorRequirement:mail"
+    ],
+    "network": { "internet": false, "source": "manifest" }
+  },
+  "userId": "c3de9097-a0d7-83f5-b071-85c926bfb3a1",
+  "modelList": {
+    "object": "list",
+    "data": [
+      {
+        "id": "default",
+        "object": "model",
+        "type": "llm",
+        "owned_by": "session",
+        "pinned": "example/chat",
+        "available": true,
+        "capabilities": ["vision"]
+      }
+    ]
+  },
+  "v3": {
+    "schemaVersion": 3,
+    "runtimeVersion": "2026-12-11",
+    "session": {
+      "id": "session-1",
+      "userId": "c3de9097-a0d7-83f5-b071-85c926bfb3a1",
+      "userTimeZone": "Europe/Paris"
+    },
+    "models": {
+      "default": {
+        "type": "llm",
+        "available": true,
+        "id": "example/chat",
+        "capabilities": ["vision"],
+        "reasoning": { "effort": "low" }
+      }
+    },
+    "capabilities": { "pay": { "maxPaymentUsd": 1, "sessionSpendCapUsd": 10 } },
+    "storage": { "enabled": false },
+    "grants": { "memory": { "tier": "owned" }, "connectors": [] },
+    "requestable": {
+      "memory:shared": {
+        "method": "tools/call",
+        "name": "memory_search",
+        "description": "Search the person's memories across agents.",
+        "arguments": { "across_agents": true }
+      },
+      "userSummary:read": {
+        "method": "resources/read",
+        "uri": "pic://user-summary",
+        "description": "Read the person's private profile as background data."
+      },
+      "connectorRequirement:mail": {
+        "method": "tools/call",
+        "name": "request_connector",
+        "description": "Ask to attach this optional connector.",
+        "arguments": { "key": "mail" }
+      }
+    },
+    "network": { "internet": false }
+  },
+  "invalidPatches": [
+    { "schemaVersion": 4 },
+    { "session": { "id": "session-1", "userId": "not-a-uuid" } },
+    { "requestable": ["userSummary:read"] },
+    { "storage": { "enabled": true } },
+    { "session": { "runtimeSessionId": "session-1" } },
+    {
+      "requestable": {
+        "web:fetch": { "method": "tools/call", "description": "Missing name" }
+      }
+    }
+  ]
+}

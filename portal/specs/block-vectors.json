@@ -1,0 +1,367 @@
+[
+  {
+    "name": "an approval with no card",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1"
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1"
+    }
+  },
+  {
+    "name": "an approval with a url",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "url": "https://host.example/approvals/a1"
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1",
+      "url": "https://host.example/approvals/a1"
+    }
+  },
+  {
+    "name": "an approval with a card",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "toolCallId": "c1",
+      "toolName": "send_mail",
+      "turnId": "t1",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "title": "Send an email with Mail",
+          "text": "to: ana@example.com, subject: Lunch"
+        }
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1",
+      "card": {
+        "title": "Send an email with Mail",
+        "text": "to: ana@example.com, subject: Lunch"
+      }
+    }
+  },
+  {
+    "name": "an approval block of no turn, from background work",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "title": "Read the calendar"
+        }
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1",
+      "card": {
+        "title": "Read the calendar"
+      }
+    }
+  },
+  {
+    "name": "a card with a title only",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "title": "Pay $5.00 to shop.example"
+        }
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1",
+      "card": {
+        "title": "Pay $5.00 to shop.example"
+      }
+    }
+  },
+  {
+    "name": "a card keeps the members a host added",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "title": "Use web search",
+          "text": "query: weather",
+          "approval": {
+            "kind": "grant",
+            "capability": "web:search",
+            "destructive": false
+          },
+          "expiresAt": "2026-11-10T12:00:00Z"
+        }
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1",
+      "card": {
+        "title": "Use web search",
+        "text": "query: weather",
+        "approval": {
+          "kind": "grant",
+          "capability": "web:search",
+          "destructive": false
+        },
+        "expiresAt": "2026-11-10T12:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "other payload members are not part of the approval",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "runtimeSessionId": "r1",
+        "card": {
+          "title": "Send an email with Mail",
+          "text": "to: ana@example.com, subject: Lunch"
+        }
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1",
+      "card": {
+        "title": "Send an email with Mail",
+        "text": "to: ana@example.com, subject: Lunch"
+      }
+    }
+  },
+  {
+    "name": "a card with an empty title is ignored",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "title": "",
+          "text": "x"
+        }
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1"
+    }
+  },
+  {
+    "name": "a card with no title is ignored",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "text": "x"
+        }
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1"
+    }
+  },
+  {
+    "name": "a card whose title is not a string is ignored",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "title": 7
+        }
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1"
+    }
+  },
+  {
+    "name": "a card whose text is not a string is ignored",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "title": "Pay",
+          "text": ["x"]
+        }
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1"
+    }
+  },
+  {
+    "name": "a card that is not an object is ignored",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": "Pay $5.00"
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1"
+    }
+  },
+  {
+    "name": "a null card is ignored",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": null
+      }
+    },
+    "valid": true,
+    "approval": {
+      "approvalId": "a1"
+    }
+  },
+  {
+    "name": "an approval with no approvalId has no approval payload",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "card": {
+          "title": "Send an email with Mail",
+          "text": "to: ana@example.com, subject: Lunch"
+        }
+      }
+    },
+    "valid": true,
+    "approval": null
+  },
+  {
+    "name": "an approval with an empty approvalId has no approval payload",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "",
+        "card": {
+          "title": "Send an email with Mail",
+          "text": "to: ana@example.com, subject: Lunch"
+        }
+      }
+    },
+    "valid": true,
+    "approval": null
+  },
+  {
+    "name": "an approval whose url is not a string has no approval payload",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "url": 5
+      }
+    },
+    "valid": true,
+    "approval": null
+  },
+  {
+    "name": "an approval with no payload has no approval payload",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval"
+    },
+    "valid": true,
+    "approval": null
+  },
+  {
+    "name": "a block of another kind has no approval payload",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "build",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "title": "Send an email with Mail",
+          "text": "to: ana@example.com, subject: Lunch"
+        }
+      }
+    },
+    "valid": true,
+    "approval": null
+  },
+  {
+    "name": "a blocked event with an empty blockId is malformed",
+    "event": {
+      "type": "blocked",
+      "blockId": "",
+      "kind": "approval",
+      "payload": {
+        "approvalId": "a1",
+        "card": {
+          "title": "Send an email with Mail",
+          "text": "to: ana@example.com, subject: Lunch"
+        }
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a blocked event whose payload is not an object is malformed",
+    "event": {
+      "type": "blocked",
+      "blockId": "b1",
+      "kind": "approval",
+      "payload": ["a1"]
+    },
+    "valid": false
+  }
+]

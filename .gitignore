@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+*.axe
+.env
+.env.*
+
+# Rust
+/target/
+
+# Python
+__pycache__/
+

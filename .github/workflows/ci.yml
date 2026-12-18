@@ -1,0 +1,167 @@
+# CI for the protocols repo: lint, typecheck and tests for every TypeScript
+# workspace and the Rust workspace, and the docs site build. aex and its
+# Node smoke test live in 5d-tech/packages.
+#
+# The jobs run on Blacksmith runners (blacksmith.sh).
+# `actions/cache` on a Blacksmith runner stores to Blacksmith's cache in the
+# same data center, so the Bun and cargo caches restore in seconds.
+#
+# The TypeScript work is split across three jobs that run at the same time.
+# Typecheck is the longest: `bun --filter '*' typecheck` starts one `tsc` per
+# workspace, about 40 in all, and each is CPU-bound on one core. On a 2-vCPU
+# runner it took about 3.5 minutes, so it gets the largest runner.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # Lint and the docs site, in one job: each is under a
+    # minute, and a job of its own would spend a runner start, a checkout and
+    # a `bun install` on each. Every check runs after an earlier one fails
+    # (`!cancelled()`), so the log shows each failure on its own.
+    name: Checks
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          # Pinned because a new Bun can change Bun.Glob, which glob.test.ts
+          # compares against.
+          bun-version: 1.4.4
+
+      - name: Set up Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24.24.0"
+
+      - name: Cache Bun packages
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - name: Install dependencies
+        id: install
+        run: bun install --frozen-lockfile
+
+      - name: Lint and format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run format:check
+
+      - name: Build the docs site
+        id: docs-build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run build
+        working-directory: docs
+
+      - name: Check the docs site links
+        if: ${{ !cancelled() && steps.docs-build.outcome == 'success' }}
+        run: bun run check-links
+        working-directory: docs
+
+  typecheck:
+    name: Typecheck
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+
+      - name: Cache Bun packages
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+  test:
+    name: Test
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+
+      - name: Cache Bun packages
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Test
+        run: bun run test
+
+  rust:
+    name: Rust
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    env:
+      # Incremental build data only helps a rebuild in the same target folder.
+      # From a restored cache it makes the cache larger and the build no faster.
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+
+      # Installs the toolchain rust-toolchain.toml pins, not the runner image's
+      # stable: clippy lints differ between versions.
+      - name: Set up the Rust toolchain
+        run: rustup toolchain install
+
+      # The key changes with the toolchain, the lockfile and the Rust sources,
+      # so a change saves a fresh cache, and the next run restores the newest
+      # cache for the same toolchain and lockfile (or, failing that, toolchain).
+      # Before, the key was the lockfile alone: the first cache was never
+      # replaced, and every run rebuilt everything that had changed since it.
+      - name: Cache cargo artifacts
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('**/*.rs', '**/Cargo.toml') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --locked

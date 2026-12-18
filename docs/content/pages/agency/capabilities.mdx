@@ -1,0 +1,32 @@
+---
+title: What an agent can do
+description: The capabilities an agent has on Agency, and where each one is documented.
+---
+
+As of December 2026, an agent on Agency can do everything in this table. The runtime tools are granted by the agent's owner, at launch or when the agent first asks ([Approvals](../protocols/axe/approvals.mdx)).
+
+| An agent can | Through | Read more |
+| --- | --- | --- |
+| Stream replies, reasoning and tool calls, and take steering and cancels | Portal | [Event sequences](../protocols/portal/sequences.mdx) |
+| Resume, replay, sync across devices and fork conversations | Portal | [Reconnect](../protocols/portal/sequences.mdx#reconnect-to-a-running-agent) |
+| Ask the person a question, or wait for an owner's approval | Portal | [Host approval](../protocols/portal/sequences.mdx#wait-for-a-host-approval) |
+| Show HTML cards | Portal | [HTML snippets](../protocols/portal/specification/HTML_SNIPPETS.mdx) |
+| Take a shape other than a chat, with a scene: any web app, with wasm, WebGL and media | Portal | [Scenes](../concepts/scenes.mdx) |
+| Exchange files: uploads, images, video, PDFs | Portal | [File events](../protocols/portal/events.mdx#fileadded) |
+| Sign people in to its own service with OAuth | Portal | [Authentication](../protocols/portal/authentication.mdx) |
+| Start from webhooks, subscriptions and schedules | Portal | [Senders](../protocols/portal/specification/Portal.mdx#senders) |
+| Ship as one reproducible agent file, written in any language | axe | [Manifest](../protocols/axe/manifest.mdx) |
+| Run locally in a virtual machine, or publish to an index | axe | [aex](../cli/aex.mdx) |
+| Keep state and files across runs | axe | [Process environment](../protocols/axe/runtime.mdx#process-environment) |
+| Use several models by alias, with no API keys of its own | axe | [Model broker](../protocols/axe/runtime.mdx#model-broker) |
+| Make pictures, and change the pictures a person uploads | axe | [Image aliases](../protocols/axe/runtime.mdx#image-aliases) |
+| Speak a text aloud, in a chosen voice and language | axe | [Speech aliases](../protocols/axe/runtime.mdx#speech-aliases) |
+| Remember things across conversations | Runtime tool | [Memory](../protocols/axe/specification/RuntimeMCP.mdx#memory_search) |
+| Search the web and read pages, even with no internet | Runtime tool | [`web_fetch`](../protocols/axe/specification/RuntimeMCP.mdx#web_fetch) |
+| Use the person's MCP connectors without holding their credentials | Runtime tool | [Connectors](../protocols/axe/specification/RuntimeMCP.mdx#third-party-aggregation) |
+| Pay for services (x402) | Runtime tool | [`pay`](../protocols/axe/specification/RuntimeMCP.mdx#pay) |
+| Read the person's profile summary | Runtime tool | [User summary](../protocols/axe/specification/RuntimeMCP.mdx#the-rtuser-summary-resource) |
+| Schedule its own follow-ups | Runtime tool | [Scheduled resumes](../protocols/axe/specification/RuntimeMCP.mdx#scheduled-resumes) |
+| Compact its own context | Runtime tool | [`compact_context`](../protocols/axe/specification/RuntimeMCP.mdx#compact_context) |
+
+**Not yet:** signed agent files, stdio MCP servers, and changing an agent's internet access during a chat.

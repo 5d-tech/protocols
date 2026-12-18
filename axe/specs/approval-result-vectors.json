@@ -1,0 +1,166 @@
+{
+  "description": "RuntimeMCP.md, \"Approvals (MRTR)\": a tools/call result, and the payload of the Portal block that a client makes for it. `block` is null when the result is not a wait that a block can show (it is not input_required, or it has no requestState). The card is read from `pic/card`, then `agrt/card`, then from the deprecated `agency.rt/card`; a card that is not an object is dropped.",
+  "vectors": [
+    {
+      "name": "URL elicitation preserves the approval id and card in the Portal block",
+      "result": {
+        "resultType": "input_required",
+        "requestState": "ap_01JFZ8Q2M3",
+        "inputRequests": {
+          "approval": {
+            "method": "elicitation/create",
+            "params": {
+              "mode": "url",
+              "message": "Review the request to list issues.",
+              "url": "https://pic.example/pic/approvals/ap_01JFZ8Q2M3"
+            }
+          }
+        },
+        "_meta": {
+          "pic/card": {
+            "title": "Run list_issues on Linear",
+            "text": "team: 5d"
+          }
+        }
+      },
+      "block": {
+        "approvalId": "ap_01JFZ8Q2M3",
+        "card": { "title": "Run list_issues on Linear", "text": "team: 5d" }
+      }
+    },
+    {
+      "name": "URL elicitation without a card still produces only the approval id",
+      "result": {
+        "resultType": "input_required",
+        "requestState": "opaque-retry-id",
+        "inputRequests": {
+          "review": {
+            "method": "elicitation/create",
+            "params": {
+              "mode": "url",
+              "message": "Review the request.",
+              "url": "https://pic.example/pic/approvals/42"
+            }
+          }
+        }
+      },
+      "block": { "approvalId": "opaque-retry-id" }
+    },
+    {
+      "name": "PIC takes precedence over earlier metadata",
+      "result": {
+        "resultType": "input_required",
+        "requestState": "ap-pic",
+        "_meta": {
+          "pic/card": { "title": "Review" },
+          "agrt/card": { "title": "Older" }
+        }
+      },
+      "block": { "approvalId": "ap-pic", "card": { "title": "Review" } }
+    },
+    {
+      "name": "both key names, as a host writes them during the window",
+      "result": {
+        "resultType": "input_required",
+        "requestState": "ap_01JFZ8Q2M3",
+        "_meta": {
+          "agrt/card": {
+            "title": "Run list_issues on Linear",
+            "text": "team: 5d"
+          },
+          "agency.rt/card": {
+            "title": "Run list_issues on Linear",
+            "text": "team: 5d"
+          }
+        }
+      },
+      "block": {
+        "approvalId": "ap_01JFZ8Q2M3",
+        "card": { "title": "Run list_issues on Linear", "text": "team: 5d" }
+      }
+    },
+    {
+      "name": "only the new name",
+      "result": {
+        "resultType": "input_required",
+        "requestState": "ap-2",
+        "_meta": { "agrt/card": { "title": "Fetch example.com" } }
+      },
+      "block": {
+        "approvalId": "ap-2",
+        "card": { "title": "Fetch example.com" }
+      }
+    },
+    {
+      "name": "only the old name (a host built before the rename)",
+      "result": {
+        "resultType": "input_required",
+        "requestState": "ap-3",
+        "_meta": { "agency.rt/card": { "title": "Fetch example.com" } }
+      },
+      "block": {
+        "approvalId": "ap-3",
+        "card": { "title": "Fetch example.com" }
+      }
+    },
+    {
+      "name": "the two names disagree: the new name wins",
+      "result": {
+        "resultType": "input_required",
+        "requestState": "ap-4",
+        "_meta": {
+          "agrt/card": { "title": "New" },
+          "agency.rt/card": { "title": "Old" }
+        }
+      },
+      "block": { "approvalId": "ap-4", "card": { "title": "New" } }
+    },
+    {
+      "name": "no card: the block has only the approval id",
+      "result": { "resultType": "input_required", "requestState": "ap-5" },
+      "block": { "approvalId": "ap-5" }
+    },
+    {
+      "name": "a card that is not an object is dropped",
+      "result": {
+        "resultType": "input_required",
+        "requestState": "ap-6",
+        "_meta": { "agrt/card": "Run list_issues" }
+      },
+      "block": { "approvalId": "ap-6" }
+    },
+    {
+      "name": "the card's unknown members are copied unchanged",
+      "result": {
+        "resultType": "input_required",
+        "requestState": "ap-7",
+        "_meta": { "agrt/card": { "title": "T", "future": { "x": [1, 2] } } }
+      },
+      "block": {
+        "approvalId": "ap-7",
+        "card": { "title": "T", "future": { "x": [1, 2] } }
+      }
+    },
+    {
+      "name": "no requestState: nothing to show",
+      "result": {
+        "resultType": "input_required",
+        "_meta": { "agrt/card": { "title": "T" } }
+      },
+      "block": null
+    },
+    {
+      "name": "a complete result is not a wait",
+      "result": {
+        "content": [{ "type": "text", "text": "done" }],
+        "_meta": { "agrt/card": { "title": "T" } }
+      },
+      "block": null
+    },
+    {
+      "name": "another resultType is not a wait",
+      "result": { "resultType": "complete", "requestState": "ap-8" },
+      "block": null
+    }
+  ]
+}

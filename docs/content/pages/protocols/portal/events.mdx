@@ -1,0 +1,522 @@
+---
+title: Event reference
+description: Every Portal event and what clients should do with it.
+---
+
+Read the event's type from `payload.type`. The envelope identifies the session. Relevant payload IDs tie events to a turn, message, tool call, block, scene, checkpoint, or file. The [Portal specification](./specification/Portal.mdx) defines the exact envelopes and payloads under **Event payloads**.
+
+## Durable and transient events
+
+A durable event is part of the session's log. A transient event is only for live display. Look for `sequence` on the event envelope to tell them apart.
+
+**A durable event:**
+
+- On the wire: the envelope carries `sequence`, and the SSE frame carries the same value as its `id:`.
+- In the client: save events to the session log in sequence order, each before the replay cursor advances. The cursor moves only to the highest sequence for which that event and every earlier one are saved, counting from where the client started. A client that began from a `sessionState` snapshot starts at the snapshot's `state.lastSequence`, and saves the snapshot as its baseline before it saves that cursor, or in the same write. A cursor saved without its snapshot can't be recovered from, because the agent sends the snapshot only to a client that has no cursor. Key each saved event by its sequence number, so that saving one a second time after a crash doesn't add a second copy. Rebuild session state from the durable log.
+- On reconnect: send the last saved sequence as `Last-Event-ID` to replay retained events after it. Ignore events at or below the saved cursor.
+
+**A transient event:**
+
+- On the wire: the envelope omits `sequence`, and the SSE frame omits `id:`.
+- In the client: use it to update the live display or initialize streaming buffers. The saved cursor stays where it is.
+- On reconnect: earlier deltas are never replayed. If a turn is active when you subscribe, `catchUp` supplies a snapshot of in-progress message buffers.
+
+Here, a transient `textDelta` lets the client render the first few words. The durable `messageEnd` carries the full reply. Replace the provisional text with `messageEnd.content` so a client that reconnects mid-message ends up with the same reply.
+
+```text
+data: {"sessionId":"s1","payload":{"type":"textDelta","turnId":"t1","messageId":"m1","contentIndex":0,"text":"The tracker"}}
+
+id: 11
+data: {"sessionId":"s1","sequence":11,"payload":{"type":"messageEnd","turnId":"t1","messageId":"m1","content":[{"type":"text","text":"The tracker has two open issues."}]}}
+
+```
+
+A subscription without a cursor starts with an unsequenced `sessionState` snapshot and then receives live events. The snapshot's `state.lastSequence` is the server's current high-water mark. A sequenced `sessionState` records a state change in the durable log. To replay a fully retained log from the beginning, send a cursor of `0` (`Last-Event-ID: 0`, or `?after=0`). A cursor outside the retained range produces `409 cursor-out-of-range`. [Subscription and replay](./specification/Portal.mdx#subscription-and-replay)
+
+Each JSON example below shows the event object carried in one SSE frame's `data:` field. For complete flows across several events, see [common event sequences](./sequences.mdx).
+
+## Session and turn events
+
+| Event | When it appears | What the client does |
+| --- | --- | --- |
+| `sessionState` | A fresh subscription without a cursor opens with an unsequenced session snapshot. A sequenced instance records a material state change. | Update the session view. Persist and advance the cursor only for a sequenced instance. |
+| `echoCommand` | The server records an accepted command. | Reconcile the pending input using envelope `commandId` and `sender`. Read the command type inside `payload.command`. |
+| `turnStart` | The agent starts processing a turn. | Track the active `turnId` and enable turn controls. |
+| `turnEnd` | The turn finishes. | Close that `turnId`. Use `stopReason` for the final outcome and read any usage, error, or artifacts. |
+| `checkpoint` | The agent records a restoration point. | Save it with the log. Use `checkpointId` and `throughSequence` to select a restore point if the log holder implements checkpoint-based recovery. |
+| `notice` | The agent reports a status or diagnostic. | Recognize supported `kind` values and display the appropriate level. Ignore unfamiliar kinds. |
+| `errorEvent` | The stream reports an error. | Use the code and optional `turnId` to attach it to the correct UI. Read the eventual `turnEnd` for the turn outcome. |
+
+### `sessionState`
+
+A snapshot at the start of a fresh subscription.
+
+```json
+{
+  "sessionId": "s1",
+  "payload": {
+    "type": "sessionState",
+    "state": {
+      "sessionId": "s1",
+      "hydration": "events",
+      "isStreaming": false,
+      "lastSequence": 0
+    }
+  }
+}
+```
+
+A durable event recording a title change.
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 16,
+  "payload": {
+    "type": "sessionState",
+    "state": {
+      "sessionId": "s1",
+      "hydration": "events",
+      "isStreaming": false,
+      "lastSequence": 16,
+      "title": "Project update"
+    }
+  }
+}
+```
+
+### `echoCommand`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 1,
+  "commandId": "c1",
+  "sender": {
+    "kind": "user"
+  },
+  "payload": {
+    "type": "echoCommand",
+    "command": {
+      "type": "prompt",
+      "turnId": "t1",
+      "content": [
+        {
+          "type": "text",
+          "text": "Summarize the project update."
+        }
+      ]
+    }
+  }
+}
+```
+
+### `turnStart`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 2,
+  "payload": {
+    "type": "turnStart",
+    "turnId": "t1"
+  }
+}
+```
+
+### `turnEnd`
+
+`stopReason` says how the turn ended: `endTurn` (finished normally), `maxTokens`, `cancelled`, `declined`, `error`, `refusal`, `blocked` (waiting on an open block) or `skipped`. The list is open, so treat a value you don't know as a finished turn.
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 12,
+  "payload": {
+    "type": "turnEnd",
+    "turnId": "t1",
+    "stopReason": "blocked",
+    "usage": {
+      "inputTokens": 120,
+      "outputTokens": 28
+    }
+  }
+}
+```
+
+### `checkpoint`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 15,
+  "payload": {
+    "type": "checkpoint",
+    "checkpointId": "cp1",
+    "throughSequence": 14,
+    "summary": "The tracker has two open issues."
+  }
+}
+```
+
+### `notice`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 14,
+  "payload": {
+    "type": "notice",
+    "kind": "tracker-refreshed",
+    "level": "info",
+    "message": "The issue tracker was refreshed."
+  }
+}
+```
+
+### `errorEvent`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 24,
+  "payload": {
+    "type": "errorEvent",
+    "code": "agent-error",
+    "message": "The upstream service timed out.",
+    "recoverable": true
+  }
+}
+```
+
+## Messages and live streaming
+
+| Event | Delivery | What the client does |
+| --- | --- | --- |
+| `messageStart` | Durable | Open a message for its `turnId` and `messageId`. |
+| `textDelta` | Transient | Append text in arrival order to the indicated `messageId` and `contentIndex`. |
+| `thinkingDelta` | Transient | Append displayable reasoning for that message if the client presents it. |
+| `catchUp` | Transient | Initialize the live buffers of in-progress messages from the snapshot. |
+| `thinkingEnd` | Durable | Record complete reasoning for the message where applicable. Omit reasoning from model context when projecting the log. |
+| `messageEnd` | Durable | Replace provisional text with the canonical `content`, which can include non-text blocks. |
+
+### `messageStart`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 9,
+  "payload": {
+    "type": "messageStart",
+    "turnId": "t1",
+    "messageId": "m1"
+  }
+}
+```
+
+### `textDelta`
+
+```json
+{
+  "sessionId": "s1",
+  "payload": {
+    "type": "textDelta",
+    "turnId": "t1",
+    "messageId": "m1",
+    "contentIndex": 0,
+    "text": "The tracker"
+  }
+}
+```
+
+### `thinkingDelta`
+
+```json
+{
+  "sessionId": "s1",
+  "payload": {
+    "type": "thinkingDelta",
+    "turnId": "t1",
+    "messageId": "m1",
+    "text": "Checking the totals."
+  }
+}
+```
+
+### `catchUp`
+
+```json
+{
+  "sessionId": "s1",
+  "payload": {
+    "type": "catchUp",
+    "turnId": "t1",
+    "messages": [
+      {
+        "messageId": "m1",
+        "contentIndex": 0,
+        "text": "The tracker"
+      }
+    ]
+  }
+}
+```
+
+### `thinkingEnd`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 10,
+  "payload": {
+    "type": "thinkingEnd",
+    "turnId": "t1",
+    "messageId": "m1",
+    "text": "Checking the totals."
+  }
+}
+```
+
+### `messageEnd`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 11,
+  "payload": {
+    "type": "messageEnd",
+    "turnId": "t1",
+    "messageId": "m1",
+    "content": [
+      {
+        "type": "text",
+        "text": "The tracker has two open issues."
+      }
+    ]
+  }
+}
+```
+
+## Tools and waits
+
+| Event | When it appears | What the client does |
+| --- | --- | --- |
+| `toolCall` | A tool call status changes. | Group transitions by `toolCallId` and associate them with `turnId`. Use the terminal event for the canonical input and result. |
+| `request` | The agent needs an answer during an open turn. | Present the request and send a `respond` command with its envelope `correlationId`. Decline kinds the client cannot handle. |
+| `blocked` | Work waits for an external condition such as a host approval. | Track the wait by `blockId`. It can remain open after the turn ends. |
+| `unblocked` | The external wait resolves. | Close the matching `blockId` and render its outcome. It can arrive between turns. |
+
+### `toolCall`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 6,
+  "payload": {
+    "type": "toolCall",
+    "turnId": "t1",
+    "toolCallId": "tool1",
+    "toolName": "read_summary",
+    "status": "completed",
+    "input": {
+      "project": "Atlas"
+    },
+    "output": {
+      "openIssues": 2
+    }
+  }
+}
+```
+
+### `request`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 4,
+  "correlationId": "req1",
+  "payload": {
+    "type": "request",
+    "turnId": "t1",
+    "kind": "question",
+    "payload": {
+      "question": "Include the archived issues?"
+    }
+  }
+}
+```
+
+### `blocked`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 8,
+  "payload": {
+    "type": "blocked",
+    "blockId": "approval1",
+    "kind": "approval",
+    "toolCallId": "tool2",
+    "toolName": "list_issues",
+    "turnId": "t1",
+    "payload": {
+      "approvalId": "approval1",
+      "card": {
+        "title": "Read the project tracker"
+      }
+    }
+  }
+}
+```
+
+### `unblocked`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 13,
+  "payload": {
+    "type": "unblocked",
+    "blockId": "approval1",
+    "kind": "approval",
+    "toolCallId": "tool2",
+    "toolName": "list_issues",
+    "outcome": "completed",
+    "result": {
+      "output": {
+        "issues": [
+          "ATLAS-1",
+          "ATLAS-2"
+        ]
+      }
+    }
+  }
+}
+```
+
+## Scenes and files
+
+| Event | When it appears | What the client does |
+| --- | --- | --- |
+| `setScene` | The agent offers an HTML document or app bundle. | Track the new `sceneId`, request local approval on clients that render scenes, and load an approved installation in isolation. |
+| `custom` | The agent emits scene state or another application-defined output. | Route the named event to the matching approved scene. Scene input arrives separately inside `echoCommand.command`. |
+| `setSceneView` | The agent asks to show the scene or conversation. | Switch the view for the matching `sceneId`, keeping the installation. |
+| `removeScene` | The agent removes an installation. | Release the matching scene and show the conversation. |
+| `fileAdded` | A file version was added to the session. | Track the published version by `path` and `sha256` and obtain the bytes through the file endpoint. |
+| `fileRemoved` | The agent or client removes a file from the session. | Mark the path as removed and show older references to its files as missing. |
+
+### `setScene`
+
+Install a scene from a single HTML document.
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 17,
+  "payload": {
+    "type": "setScene",
+    "sceneId": "scene1",
+    "html": "<html><body><p>Project status</p></body></html>",
+    "title": "Project status",
+    "initialState": {
+      "openIssues": 0
+    }
+  }
+}
+```
+
+Install a scene from a bundle of files.
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 17,
+  "payload": {
+    "type": "setScene",
+    "sceneId": "scene1",
+    "entry": "index.html",
+    "files": {
+      "index.html": {
+        "text": "<!doctype html><link rel=\"stylesheet\" href=\"style.css\"><p>Project status</p>"
+      },
+      "style.css": {
+        "text": "p { font-weight: bold; }"
+      }
+    },
+    "title": "Project status"
+  }
+}
+```
+
+### `custom`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 18,
+  "payload": {
+    "type": "custom",
+    "sceneId": "scene1",
+    "name": "issue-count",
+    "data": {
+      "openIssues": 2
+    }
+  }
+}
+```
+
+### `setSceneView`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 19,
+  "payload": {
+    "type": "setSceneView",
+    "sceneId": "scene1",
+    "view": "chat"
+  }
+}
+```
+
+### `removeScene`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 20,
+  "payload": {
+    "type": "removeScene",
+    "sceneId": "scene1"
+  }
+}
+```
+
+### `fileAdded`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 21,
+  "payload": {
+    "type": "fileAdded",
+    "path": "reports/status.txt",
+    "sha256": "66a045b452102c59d840ec097d59d9467e13a3f34f6494e539ffd32c1bb35f18",
+    "size": 6,
+    "mimeType": "text/plain"
+  }
+}
+```
+
+### `fileRemoved`
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 22,
+  "payload": {
+    "type": "fileRemoved",
+    "path": "reports/status.txt"
+  }
+}
+```

@@ -1,0 +1,178 @@
+---
+title: Let it do things
+description: Give your agent web search, and see who decides whether it may use it.
+---
+
+So far your agent can only talk. In this tutorial it searches the web.
+
+An agent doesn't get that by holding an API key. Three parties are involved, and each has one job:
+
+- **The agent asks.** Its manifest, `agent.json`, lists what it would like to use.
+- **The owner decides.** The owner is the person who runs the agent, and can grant access at launch or approve a request during the run.
+- **The context provider runs the search.** It holds the search key outside the agent. For a local run, [AEX connects the agent to that provider](../cli/architecture.mdx) through the selected PIC profile.
+
+So your agent never sees a search provider's key, and it can't use what it wasn't granted.
+
+Use the agent from [Create your first agent](./first-agent.mdx). The commands below use Agency (`aex login`). To follow along with your own provider, [configure local search](../cli/own-model.mdx#local-permissions) and replace `--pic agency` with `--pic personal`. The edits from [Make it smart](./model.mdx) can stay.
+
+## Ask for it
+
+Open `agent.json` and find the `runtime` block. Change `"web": []` so the block reads:
+
+```json
+"runtime": {
+  "model": { "capabilities": [] },
+  "memory": [],
+  "mcp": {},
+  "web": ["search"],
+  "userSummary": []
+},
+```
+
+That is the whole request. It gives the agent nothing yet. It tells the host what the agent would like.
+
+## Use it
+
+A granted capability reaches your program as a tool. Your program offers the tool to the model, and runs it when the model asks.
+
+In `src/agent.ts`, add four names to the import from `@5d-tech/agent-core`:
+
+```ts
+import {
+  createRuntimeTools,
+  echoOf,
+  pendingToolCalls,
+  runtimeAccessFrom,
+  // ...the names that are already there
+} from "@5d-tech/agent-core";
+```
+
+Then find the model call in `runTurn`:
+
+```ts
+const body = parseJsonText(
+  await postChatCompletion(
+    model,
+    { messages },
+    { signal: ctx.signal, timeoutMs: 120_000 },
+  ),
+);
+```
+
+Replace that whole statement with this. It uses `model`, `messages` and `ctx`, which are already there. Note that `body` is now declared with `let`, because the loop assigns it again:
+
+```ts
+// The tools this run holds or can ask for.
+const granted = runtimeAccessFrom(process.env);
+const runtime = granted && createRuntimeTools(granted);
+const search = (await runtime?.listTools(ctx.signal))?.find(
+  (tool) => tool.name === "web_search",
+);
+// Offer the tool to the model, if the agent has it.
+const tools = search
+  ? [
+      {
+        type: "function",
+        function: {
+          name: search.name,
+          description: search.description,
+          parameters: search.inputSchema,
+        },
+      },
+    ]
+  : [];
+
+const ask = async (offerTools = true) =>
+  parseJsonText(
+    await postChatCompletion(
+      model,
+      offerTools && tools.length > 0 ? { messages, tools } : { messages },
+      { signal: ctx.signal, timeoutMs: 120_000 },
+    ),
+  );
+
+let body = await ask();
+for (let round = 0; round < 3; round += 1) {
+  const reply = firstChoice(body)?.message;
+  const asked = reply && echoOf(reply);
+  // No tool request: the model has answered.
+  if (!reply || !asked || !runtime) break;
+  messages.push(asked);
+  for (const call of pendingToolCalls(reply)) {
+    // The program runs the tool. The model only asked.
+    const card = ctx.toolCall(call.name, call.args ?? {});
+    let result = await runtime.callTool(
+      call.name,
+      call.args ?? {},
+      ctx.signal,
+    );
+    // While the owner decides, try again every five seconds, for up to two
+    // minutes. The same call picks up the approval.
+    for (let tries = 0; result.awaitingApproval && tries < 24; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+      result = await runtime.callTool(call.name, call.args ?? {}, ctx.signal);
+    }
+    messages.push({
+      role: "tool",
+      tool_call_id: call.callId,
+      content: result.awaitingApproval
+        ? "The owner has not approved this yet."
+        : result.text,
+    });
+    card.complete();
+  }
+  // On the last round, ask without the tool, so the model answers in words.
+  body = await ask(round < 2);
+}
+```
+
+Leave the lines after it as they are. They read `body` and send the answer.
+
+The code has three parts:
+
+1. **It asks the host what it may use.** `listTools` returns the tools this run holds and the ones it can ask for. The first call to a tool it doesn't hold yet asks the owner.
+2. **It offers `web_search` to the model,** if it is there.
+3. **It loops.** When the model asks for a search, the program runs it through the host, adds the result to the messages, and asks the model again. When the model answers in words, the loop ends. On the third round the program asks without the tool, so a model that keeps asking still has to answer.
+
+Three helpers from `@5d-tech/agent-core` do the reading. `pendingToolCalls` lists the tools the model asked for in its reply. `echoOf` returns that reply in the form to send back to the model, or nothing when the model asked for no tool. `awaitingApproval` is true when the host is holding the call for the owner's decision. The program then makes the same call again every few seconds, and the host answers it once the owner has decided.
+
+This is the loop from [What is an agent?](../concepts/what-is-an-agent.mdx#the-loop). The model never runs anything. It asks, and your program decides.
+
+This loop is the shortest one that works. A finished agent also handles a tool that fails, and tells the person when it is waiting for them. [@5d-tech/agent-core](../sdks/agent-core.mdx) has helpers for both.
+
+## Grant it
+
+Build, then run with the grant:
+
+```sh
+npm run build
+aex run . --pic agency --grants web:search
+```
+
+You are the owner here, and `--grants` is your decision. `web:search` is the `search` entry of `web` in the manifest. Separate several grants with commas. With the Agency profile, use `--configure` to review grants at launch. Ask something that needs today's web, such as `What is on the front page of Hacker News right now?`
+
+The chat shows a `web_search` tool call, and then an answer built from the results.
+
+## Take it away
+
+Stop the agent, and run it again with no grants:
+
+```sh
+aex run . --pic agency --grants none
+```
+
+Ask the same question. The agent still tries to search, but this time the host holds the call, because nothing was granted. The terminal chat shows the request. Type `/approve` to allow web search for this chat, or `/deny` to refuse it.
+
+Approve it, and the search runs within a few seconds, when the program next repeats the call. So a capability you did not grant at launch is not lost: the agent can ask for it when it needs it, and you decide then.
+
+Your code is the same in both runs. The only thing that changed is what the owner allowed.
+
+## On Agency
+
+When someone runs your published agent on Agency, they are its owner. Agency shows them what the manifest asks for, and they decide. Some actions also ask again each time, such as a payment or a fetch from a new site. The agent waits while the owner decides. [Approvals](../protocols/axe/approvals.mdx) describes that in full.
+
+Web search is one capability. The others work the same way: ask in the manifest, receive a tool. [What an agent can do](../agency/capabilities.mdx) lists them, including memory, the person's own connected services, payments and schedules.
+
+## Next
+
+Your agent can now think and act. Next, [give it a world](./scene.mdx): an interface of its own.

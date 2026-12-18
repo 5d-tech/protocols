@@ -1,0 +1,123 @@
+---
+title: Scenes
+description: A more expressive medium than a conversation, for richer and more interactive experiences with a model.
+---
+
+So far, the main medium for working with a model has been the conversation. The person writes, and the model answers. It is a good medium, and for many agents it is all they need.
+
+A scene is a more expressive one. It is an interface that the agent ships: a web page where the person and the model can both act. The person can touch, drag, explore and walk around, as well as write. The model can move, draw, point, gesture, play a note or rearrange a room, as well as answer.
+
+That makes room for experiences that a conversation cannot hold. A model doesn't have to answer in words, and a person doesn't have to ask in them. There doesn't have to be a question at all. The two can be in the same place, each doing things that the other can see.
+
+## A piano you both play
+
+Here is one agent with a scene. It is a small piano. The person plays a few notes and stops, and the model plays back. If the notes were the start of a tune, the model plays the next phrase. Nobody types, and the model never says a word.
+
+The page draws eight keys and makes the sound. This is the agent's side, written with [scene-loop](../sdks/scene-loop.mdx), the SDK for agents with scenes:
+
+```ts
+// What the agent knows: every note played so far, by either of you.
+state: { app: { load: (): Tune => ({ tune: [] }) } },
+views: { tune: { of: ({ app }) => app.tune } },
+// What can happen. There is one action, and it belongs to both of you.
+events: (on) => ({
+  play: on({
+    description: "Plays a phrase on the piano, one note per beat.",
+    args: Type.Object({
+      notes: Type.Array(Note, { minItems: 1, maxItems: 16 }),
+    }),
+    run: ({ app, args, origin }, loop) => {
+      // The keys raise this event from the scene, and the model as a tool.
+      const by: Played["by"] = origin === "scene" ? "person" : "model";
+      app.tune.push(...args.notes.map((note): Played => ({ note, by })));
+      // When the person played, it is the model's turn.
+      if (by === "person")
+        loop.turn(`The person played: ${args.notes.join(" ")}`);
+    },
+  }),
+}),
+turns: {
+  model: "default",
+  system:
+    "You are at a piano with the person. You cannot speak: answer only with the play tool, once. If what they played is the start of a tune you know, play its next phrase. Otherwise answer with a short phrase of your own that fits theirs. Say nothing.",
+  tools: ["play"],
+},
+```
+
+No line of this code knows a tune. The handler keeps a list of notes, and the model does the rest: it recognises what the person played, and answers with the same action the keys use. [Give it a world](../tutorials/scene.mdx) has the whole agent, page included, and runs it.
+
+The page is eight buttons. Put a full keyboard, a drum pad or a row of bells in its place and the agent is the same: the page changes, and the action stays.
+
+## What a scene is made of
+
+A conversation is made of messages. A scene is made of three things, and the piano has all of them:
+
+- **State** is what the agent knows. It lives in the agent, not in the page.
+- **Actions** are what can happen. scene-loop calls them events, and each has a handler, which is code that runs in the agent. The person takes an action by doing something in the page, which raises the event with `window.kit.send`. The model takes one as a tool: it can use the events you list in `tools`, and no others. A handler can also hand over to the model with `loop.turn`, as `play` does when the person has played.
+- **Views** are what the page shows. Each is a function of the state, such as `tune` here. The agent runs it after every event, and the page receives the result through `window.kit.view` whenever it changes.
+
+```mermaid
+sequenceDiagram
+    participant P as Person
+    participant S as Scene
+    participant A as Agent
+    participant M as Model
+    P->>S: Plays seven notes, then pauses
+    S->>A: Event: play, with the phrase
+    Note over A: The play handler adds the notes to the tune
+    A->>M: "The person played: C4 C4 G4…", with play as a tool
+    M-->>A: Tool request: play, the next phrase
+    Note over A: The same handler adds the model's notes
+    A-->>S: View: tune
+    Note over S: The page sounds the new notes
+```
+
+An action can belong to the person, to the model, or to both. Here `play` belongs to both. You write it once either way. `send` and `view` are the whole connection between the page and the agent, so there is no API of your own to design, and no second copy of the state to keep in step.
+
+Not every action needs the model. A handler that only changes the state is ordinary code in the agent, with no model call.
+
+The page itself is a web app that the agent sends to the client. It can be one HTML file, as the piano's is, or a full app with wasm, WebGL and media. The client asks the person to approve it, then runs it in an isolated frame. The agent carries its scene with it, so there is nothing separate to host or install.
+
+## What you can make
+
+Some of what people have made so far:
+
+- **A character** that answers with its body: movement, expression, gesture.
+- **A map** that the person explores while the model points things out.
+- **A document** that the person and the model edit at the same time.
+- **A world** that the agent lives in and the person visits.
+
+These are only the first. A scene is a web page, so if a browser can show it, a scene can use it.
+
+The model's part is as open as the page. It can be an assistant, and it can also be an opponent, a narrator, or the world itself. The agent can be for work, and it can also be for play or for learning.
+
+## Scenes and conversations
+
+A scene doesn't replace the conversation. The person can still write to the agent, and the agent can show the scene, the conversation, or both. Add a scene when something is better shown or done than said.
+
+A conversation can hold interactive widgets too, but they stay part of the conversation: a widget arrives with a message and scrolls away with it. A scene belongs to the agent. It stays for the whole session, the agent keeps its state, and the person and the model both act in it.
+
+A scene is also not a way to ship an ordinary web app. If the model has no part in what the page does, a web app may serve better. A scene earns its place when the model does something that code cannot: it understands what the person means, improvises, has a character, or reacts to something nobody planned for.
+
+## What runs where
+
+Every event that goes to the agent is a round trip over the network, even when no model is called, and the agent may run far from the person. Keep the fast work in the scene, and send the agent the decisions.
+
+| Keep in the scene | Send to the agent |
+| --- | --- |
+| Typing, dragging, hovering, animation | A move, a choice, a submitted form |
+| How things look and move | Anything that changes the shared state |
+| Work that must feel instant | Anything the model should see or be able to do |
+
+## Limits
+
+- **A scene needs its agent.** Handlers and model turns run in the agent, so a scene does not work offline.
+- **Session state resets when the agent restarts.** scene-loop has two kinds of state. App state is shared by every conversation, and it survives a restart only if you give it a `save` function. Session state belongs to one conversation and lives in memory.
+- **Not every client shows scenes.** A client without scene support still has the conversation. Decide what your agent does there: listing an event in `tools` lets the model do it from a chat message too.
+
+## Build one
+
+- [Give it a world](../tutorials/scene.mdx) builds the piano, step by step, and runs it.
+- [scene-loop](../sdks/scene-loop.mdx) is the SDK used above. Start here for any agent with a scene.
+- The [agents repository](https://github.com/5d-tech/agents) has scenes of several shapes to run and copy from.
+- [Scenes in Portal](../protocols/portal/scenes.mdx) describes the events on the wire, for client authors and custom harnesses. The rules are in the [Scenes section of the Portal specification](../protocols/portal/specification/Portal.mdx#scenes).

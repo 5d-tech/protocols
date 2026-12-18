@@ -1,0 +1,131 @@
+---
+title: Run an agent offline with Ollama
+description: Connect an AEX profile to a model on your machine, then disconnect from the internet and ask the agent a question.
+---
+
+Run the starter chat agent with [Ollama](https://ollama.com/download) on the same computer. You can do this without signing in to Agency or supplying an API key. You'll need internet access for the initial downloads.
+
+```text
+Terminal ── Portal ──► Agent in the local VM
+                              │
+                         model alias "default"
+                              ▼
+                       PIC on your computer ──► Ollama
+                                                127.0.0.1:11434
+```
+
+The [PIC profile](../cli/architecture.mdx) connects the agent's `default` alias to a local model. The adapter runs on your computer, so it can reach Ollama on loopback. If you passed that address directly to `aex run --api-url`, `127.0.0.1` would point inside the VM.
+
+## Prepare the agent and model
+
+You need [AEX](../getting-started.mdx), Node.js 22 or later and the [starter agent](./first-agent.mdx#build-it). If you've already built the starter, open its folder. Otherwise, run these commands outside the protocols repository.
+
+```sh
+aex init local-chat
+cd local-chat
+npm install
+npm run build
+```
+
+Stay in the folder containing `agent.json` and `dist/agent.js`. The starter needs only a text model. If your machine can't run a VM, follow the Ollama setup below, then [run the starter directly with Bun](#run-without-a-vm).
+
+Install Ollama and start it. If you use the command line, run `ollama serve` in a separate terminal. With the server running, download [Qwen 2.5 3B](https://ollama.com/library/qwen2.5:3b) once.
+
+```sh
+ollama pull qwen2.5:3b
+```
+
+Stop the running Ollama server or quit its desktop app. In the server terminal, restart it with [cloud features disabled](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features). Leave this terminal open.
+
+```sh
+OLLAMA_NO_CLOUD=1 ollama serve
+```
+
+Back in the agent folder, check the [OpenAI-compatible model list](https://docs.ollama.com/api/openai-compatibility).
+
+```sh
+curl -fsS http://127.0.0.1:11434/v1/models
+```
+
+Look for `qwen2.5:3b` in the list. You can substitute another installed text model by using its exact ID in the commands below.
+
+## Create a local PIC profile
+
+Run these commands once. Use fresh names for the provider and profile so you start without any existing bindings.
+
+```sh
+export AEX_NO_UPDATE_CHECK=1
+
+aex providers add openai-compatible --name ollama \
+  --base-url http://127.0.0.1:11434/v1
+aex providers use ollama --for models --profile offline --model qwen2.5:3b
+aex pic list
+```
+
+`ollama` is the connection to the server. `offline` is the profile you select at launch. Its entry should look like this.
+
+```text
+profile offline
+  Provider     ollama
+  Model        qwen2.5:3b
+  Memory       local-files
+  Maintenance  disabled
+```
+
+The profile uses local file memory and has no maintenance model. The `--grants none` flag below withholds memory access from the starter. AEX can still [save the conversation](../cli/aex.mdx#resume-a-session) on disk. Creating this profile leaves your default unchanged.
+
+## Test a disconnected run
+
+While still connected, run the following command once to cache the VM image. Wait for chat to open, then press Ctrl+C twice to stop.
+
+```sh
+aex run . --pic offline --grants none --new-session
+```
+
+The starter defaults to [`network: "none"`](../protocols/axe/manifest.mdx), so the guest can reach its model broker without general internet access. `AEX_NO_UPDATE_CHECK=1` disables CLI update notices. The host can still check the image registry for newer tags.
+
+**Disconnect the computer from the internet.** Leave Ollama running and repeat the command in the same shell.
+
+```sh
+aex run . --pic offline --grants none --new-session
+```
+
+Try this prompt.
+
+> Sort these messages into NOW or LATER. The checkout page is down. The weekly newsletter is ready for review.
+
+Look for a reply that puts the outage first. Run `ollama ps` in another terminal immediately afterwards to see the loaded model. If the agent answered while disconnected, you've verified that the client, [agent process](../protocols/axe/specification/agent-process.mdx) and model can work entirely on your computer.
+
+To reuse this profile, pass `--pic offline` on each run or make it the default with `aex pic use offline`. Choose your previous profile again with `aex pic use <name>`.
+
+## Run without a VM
+
+For the same starter, you can run the [Portal](../protocols/portal/index.mdx) server directly with [Bun](https://bun.sh/). This route bypasses the PIC profile and VM isolation. Use it only with code you trust. It needs the built agent and local model, but no VM image.
+
+With Ollama running, disconnect from the internet. From the agent folder, start the server.
+
+```sh
+HOST=127.0.0.1 PORT=8080 \
+  PIC_TOKENS_URL=http://127.0.0.1:11434/v1 \
+  PIC_AUTH_TOKEN=local-placeholder TOKENS_MODEL=qwen2.5:3b \
+  bun dist/agent.js
+```
+
+This server listens only on loopback and accepts local clients without authentication. The starter expects a bearer value for model calls. A local Ollama server accepts a placeholder. In another terminal, attach the client and try the same prompt.
+
+```sh
+AEX_NO_UPDATE_CHECK=1 aex chat http://127.0.0.1:8080
+```
+
+Stop the agent with Ctrl+C in its server terminal when you're done.
+
+## If the launch fails
+
+If npm cannot resolve an SDK dependency and you already have a clone of the [agents repository](https://github.com/5d-tech/agents) with dependencies installed, you can build the same chat example from source. From the `local-chat` folder, set `AGENTS` to the clone's path and run `bun build "$AGENTS/one-file/chat.ts" --target bun --outfile dist/agent.js`. Keep the starter's `agent.json`.
+
+| Symptom | What to check |
+| --- | --- |
+| `--pic` conflicts with an endpoint | Remove `--api-url` from the command. |
+| Connection refused | Check that Ollama is running on this computer and that the model list command works. |
+| No model satisfies an alias | Check the exact model ID and the capabilities in `agent.json`. The generic catalog may omit tool or vision support. Try the unmodified starter first. |
+| AEX tries to download an image | Reconnect for the first run with the same VM image, then disconnect and retry. Avoid `--pull` offline. |

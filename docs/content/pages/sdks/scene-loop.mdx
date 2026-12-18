@@ -1,0 +1,239 @@
+---
+title: "@5d-tech/scene-loop"
+description: The SDK for agents with a scene. You write the state, the views and the events, and the loop does the rest.
+---
+
+`@5d-tech/scene-loop` is the SDK for an agent with a [scene](../concepts/scenes.mdx). Use it whenever the agent has an interface of its own: a board, a dashboard, a game, a character.
+
+You describe the agent as an app, and the loop runs it. It sends the scene what to show, runs your code when the person or the model acts, and calls the model when you ask it to. The SDK is in preview.
+
+If you have not built a scene yet, start with [Give it a world](../tutorials/scene.mdx). This page is the map of what else scene-loop can do.
+
+## The five parts
+
+An app has up to five parts, and most apps need the first four.
+
+- **State** is the agent's data. It lives in the agent, never in the scene.
+- **Views** are functions of the state. Each one computes something the scene shows. The loop runs them after every event and sends the scene only what changed.
+- **Events** are everything that can happen: a click in the scene, a tool call from the model, a timer. Each has one handler, which is your code. Handlers run one at a time.
+- **Turns** are the model's part in the conversation. A handler starts one with `loop.turn` and does not wait for it.
+- **Tasks** are background work, such as a long fetch or a slow model call. A task doesn't change the state itself. It raises events when it has something.
+
+## A whole app
+
+This is a tally with one button. The person can click to add, or ask the agent a question about the count, and the model can add too.
+
+```ts
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { sceneApp, serveApp } from "@5d-tech/scene-loop";
+import { Type } from "typebox";
+
+const FILE = join(process.env.STATE_ROOT ?? ".", "tally.json");
+
+export const tally = sceneApp({
+  title: "Tally",
+  html: `
+    <button id="add">+1</button>
+    <output id="count">0</output>
+    <script>
+      const count = document.querySelector("#count");
+      window.kit.view("count", (value) => { count.textContent = value; });
+      document.querySelector("#add").onclick = () => window.kit.send("add", { by: 1 });
+    </script>
+  `,
+  state: {
+    app: {
+      load: (): { count: number } =>
+        existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : { count: 0 },
+      save: (app) => writeFileSync(FILE, JSON.stringify(app)),
+    },
+  },
+  // `model: true` lets the model read the view as well as the scene.
+  views: { count: { of: ({ app }) => app.count, model: true } },
+  events: (on) => ({
+    // Code answers this one. The person raises it, and so can the model.
+    add: on({
+      description: "Adds to the tally.",
+      args: Type.Object({ by: Type.Integer() }),
+      run: ({ app, args }) => {
+        app.count += args.by;
+        return app.count;
+      },
+    }),
+    // This one needs judgment, so it starts a model turn.
+    ask: on({
+      args: Type.Object({ question: Type.String() }),
+      run: ({ args }, loop) => {
+        loop.turn(args.question);
+      },
+    }),
+  }),
+  turns: {
+    model: "default",
+    system: "You keep a tally with the person.",
+    tools: ["add"],
+  },
+});
+
+if (import.meta.main) {
+  const agent = await serveApp(tally);
+  Bun.serve({
+    hostname: process.env.HOST,
+    port: Number(process.env.PORT ?? 8080),
+    fetch: agent.fetch,
+    idleTimeout: 255,
+  });
+}
+```
+
+`sceneApp` declares the app, and `serveApp` turns it into a Portal agent. Put this in `src/agent.ts` of a project from `aex init`, then build and run it like any other agent: `npm run build` and `aex run . --web`. [Install the packages](./index.mdx#install-the-packages) shows how to add the package to the project.
+
+A few rules that the example shows:
+
+- **A handler changes the state in place.** There is nothing to return or copy. The loop runs the views again and saves.
+- **What a handler returns is the reply.** `kit.send` resolves with it in the scene, and the model gets it as the tool's result.
+- **An event with no arguments** still declares them: `args: Type.Object({})`. The scene sends `{}`.
+- **`description` is for the model.** Give one to every event in `turns.tools`.
+- **The model can call a tool several times** in one turn. Each call runs the handler, and the scene updates each time.
+
+## Which part to write
+
+Every feature of an agent starts as some input. Find the input here, and write the part beside it.
+
+| The input | Write |
+| --- | --- |
+| Changes data the scene shows | An event that changes the state, and a view that shows it |
+| Needs judgment, language or knowledge | An event that calls `loop.turn` |
+| Is something the model should know, but not answer now | `loop.note` |
+| Takes more than a second | `loop.task`, which raises an event when it is done |
+| Is something the model may do too | List the event in `turns.tools` |
+| Happens at a time | `timers`, worked out from the state |
+| Is a sound, an animation or a toast | `loop.cue` |
+| Needs something from the scene's browser | `loop.request` |
+
+## When the model is called
+
+Your code decides. An event that only changes the state calls no model. The model is called in three places:
+
+- **A turn.** `loop.turn(text)` queues a turn in the conversation, using `turns.model`. Nothing waits for it. Its answer is the agent's message, and the tools it calls run your handlers.
+- **A task.** A task can call any model alias in the background.
+- **A decision.** `loop.decide` asks a small, fast model one typed question inside a handler, such as "is this message a command or a question?" See [`triage`](https://github.com/5d-tech/agents/tree/main/triage) in the agents repository.
+
+By default, a chat message from the person is a turn. To decide yourself, add a `prompt` handler at the top level of the app, beside `events`. A string it returns is the reply, with no model call. To hand the message to the model, call `loop.turn`.
+
+```ts
+prompt: ({ text, app }, loop) => {
+  if (text.trim() === "count") return `The count is ${app.count}.`;
+  loop.turn(text);
+},
+```
+
+## What the model sees
+
+At the start of a turn, the model gets:
+
+- **Your instructions:** `turns.system`, plus whatever `turns.context` returns from the state as it is now.
+- **Its tools:** each event in `turns.tools`, with the event's `description` and `args`.
+- **The views marked `model: true`.** After that, in the same turn, it is told only what changed in them. For a large view, give a function in place of `true`, and the model reads what it returns. The function gets the view's value as JSON, so cast it:
+
+  ```ts
+  items: { of: ({ app }) => app.items, model: (items) => `${(items as Item[]).length} items` }
+  ```
+
+The model can also read any other view with a built-in tool, `view_scene`. With `turns.runtime: true` it gets the host's [runtime tools](../agency/capabilities.mdx) as well.
+
+## State that lasts
+
+There are two kinds of state:
+
+- **App state** (`state.app`) is shared by every conversation with the agent. `load` runs once when the agent starts. Give it a `save` function, as the tally does, and the loop calls it after every event, whoever raised it. Both `load` and `save` may be async. Write to the folder in `STATE_ROOT`. A host that keeps state keeps this folder between runs, as Agency does.
+- **Session state** (`state.session`) belongs to one conversation. Declare it as a function that returns a new conversation's state, such as `session: () => ({ draft: "" })`, and handlers get it as `session` beside `app`. It lives in memory, so a restart clears it.
+
+Without `save`, a restart resets everything.
+
+## In the scene
+
+The scene is your HTML. The loop gives it `window.kit`:
+
+```js
+kit.send(name, args)   // raise an event; resolves with the handler's return value
+kit.view(name, fn)     // a view's whole value, now and on every change
+kit.onTurn(fn)         // whether the model is working: { active, queued }
+kit.onTask(fn)         // the conversation's tasks, with status and progress
+kit.onAnswer(fn)       // the agent's chat messages, as text
+kit.onCue(name, fn)    // a cue from loop.cue
+kit.handle(name, fn)   // answer loop.request
+```
+
+A scene runs in an isolated frame with scripts only, so a `<form>` never submits. Use a button and the Enter key.
+
+Every `kit.send` is a round trip to the agent. Keep typing, dragging and animation in the scene, and send the agent the result. [What runs where](../concepts/scenes.mdx#what-runs-where) explains the split.
+
+## Test without a model
+
+`testApp` runs an app in memory with a scripted model, so tests are fast and cost nothing.
+
+```ts
+import { expect, test } from "bun:test";
+import { testApp } from "@5d-tech/scene-loop/testing";
+import { tally } from "./agent.ts";
+
+test("a click adds with no model call, and a question starts a turn", async () => {
+  const app = await testApp(tally, { models: { complete: () => "It is 2." } });
+  await app.send("add", { by: 2 });
+  expect(app.view("count")).toBe(2);
+  expect(app.completions()).toEqual([]);
+  await app.send("ask", { question: "How much?" });
+  expect(app.turns()).toEqual(["How much?"]);
+});
+```
+
+A scripted model can call tools too: return `{ calls: [{ name: "add", args: { by: 3 } }] }` from `complete`. The loop then calls `complete` again with the tools' results, so return a string the second time to end the turn.
+
+The handle that `testApp` returns has these methods:
+
+```ts
+await app.send(name, args) // raise an event, as the scene does
+await app.prompt(text)     // type a chat message, and wait for the turn
+app.view(name)             // a view's value now
+app.said()                 // what the agent said in the chat
+app.toolCalls()            // the tools the model called: { name, args }
+app.turns()                // the input of each turn the model ran
+app.completions()          // every model call
+await app.idle()           // wait for running events, turns and tasks
+```
+
+`send` and `prompt` wait for everything they start. A test also runs your real `load` and `save`. The tally reads `STATE_ROOT` when the module loads, so set `process.env.STATE_ROOT` to a temporary folder before the test imports the agent, or tests will share a file.
+
+Put test files under `src/`, so that `npx tsc --noEmit` checks them too.
+
+## Try one with no account
+
+This is a second way to run a scene app, for the example agents in the [agents repository](https://github.com/5d-tech/agents). They run in a small local page, with a scripted model, no sign-in and no virtual machine. You need Bun 1.3 or later.
+
+```sh
+git clone https://github.com/5d-tech/agents.git
+cd agents
+bun install
+cd tally
+bun run dev -- --fake-model
+```
+
+Open `http://localhost:4760`, approve the scene, and click the button. Run the examples inside the clone, since they use its local scene host.
+
+## Examples
+
+These are in the agents repository:
+
+- [`tally`](https://github.com/5d-tech/agents/tree/main/tally) is the smallest app: events, a view, and a turn.
+- [`duet`](https://github.com/5d-tech/agents/tree/main/duet) is the piano from [Give it a world](../tutorials/scene.mdx): the person and the model play it with one event.
+- [`cube`](https://github.com/5d-tech/agents/tree/main/cube) is a cube in 3D that the keys and the model both move.
+- [`triage`](https://github.com/5d-tech/agents/tree/main/triage) is an inbox where a decision routes each message to code or to the model.
+- [`assistant`](https://github.com/5d-tech/agents/tree/main/assistant) has to-dos and reminders, with timers and background tasks.
+- [`croaker`](https://github.com/5d-tech/agents/tree/main/croaker) is a character in a three.js scene.
+
+## Reference
+
+- The [package README](https://github.com/5d-tech/packages/blob/main/packages/scene-loop/README.md) has the full API: turn modes, modules, timers that wake a sleeping agent, approvals, and a shell for the model.
+- [Scenes in Portal](../protocols/portal/scenes.mdx) describes what goes over the wire.

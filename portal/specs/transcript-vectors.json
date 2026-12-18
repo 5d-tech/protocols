@@ -1,0 +1,2058 @@
+{
+  "description": "Shared vectors for rebuilding a model transcript from a portal.v1 log. @portal-protocol/core's transcriptFromEvents (5d-tech/packages), and any other implementation, must produce `transcript` from `events`. Roles are user, assistant, tool; blocks are text, file, toolCall, toolResult. A file block is the fileAdded version that a prompt's files: resource block resolves to. Some cases hold a log that a conformant agent never writes, for example a prompt whose `resource` reference does not resolve, or an `image` block from before session files; a hydrated log is the caller's claim and can hold one. Their names start with \"defensive\".",
+  "cases": [
+    {
+      "name": "a prompt and an answer",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "hello"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": [
+              {
+                "type": "text",
+                "text": "hi there"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "hello"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "hi there"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "text and file attachments keep their order",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "addFile",
+              "path": "uploads/photo.png",
+              "sha256": "55c64d0fcd6f9d5f7c828093857e3fdfda68478bb4e9bd24d481ef391c7804e8"
+            }
+          },
+          "commandId": "c-1",
+          "sender": {
+            "kind": "user"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "fileAdded",
+            "path": "uploads/photo.png",
+            "sha256": "55c64d0fcd6f9d5f7c828093857e3fdfda68478bb4e9bd24d481ef391c7804e8",
+            "size": 5,
+            "mimeType": "image/png"
+          },
+          "sender": {
+            "kind": "user"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "fileAdded",
+            "path": "renders/chart.png",
+            "sha256": "de1f7251a8b5c55afb29f35a3dcc6930efe38c52e7c241731db3539e59ee94dd",
+            "size": 8,
+            "mimeType": "image/png"
+          },
+          "sender": {
+            "kind": "agent"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "fileAdded",
+            "path": "renders/chart.png",
+            "sha256": "40372719b6a320de6f0afc030f7654b52e5947b6854ca4df477bf11d2eb0102e",
+            "size": 8,
+            "mimeType": "image/png"
+          },
+          "sender": {
+            "kind": "agent"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "look"
+                },
+                {
+                  "type": "resource",
+                  "uri": "files:uploads/photo.png",
+                  "mimeType": "image/png"
+                },
+                {
+                  "type": "text",
+                  "text": "and this"
+                },
+                {
+                  "type": "resource",
+                  "uri": "files:renders/chart.png?sha256=de1f7251a8b5c55afb29f35a3dcc6930efe38c52e7c241731db3539e59ee94dd"
+                },
+                {
+                  "type": "resource",
+                  "uri": "files:renders/chart.png",
+                  "mimeType": "image/jpeg"
+                },
+                {
+                  "type": "resource",
+                  "uri": "https://example.com/a.png",
+                  "mimeType": "image/png"
+                },
+                {
+                  "type": "text",
+                  "text": "files:renders/chart.png stays text"
+                },
+                {
+                  "type": "text",
+                  "text": ""
+                }
+              ]
+            }
+          },
+          "commandId": "c-2"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 7,
+          "payload": {
+            "type": "fileAdded",
+            "path": "renders/chart.png",
+            "sha256": "8ba4bf76f644dc61d3e3d1fed1aad4a1798a1467f070f153831b8fb94c0c2104",
+            "size": 8,
+            "mimeType": "image/png"
+          },
+          "sender": {
+            "kind": "agent"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 8,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "look"
+            },
+            {
+              "type": "file",
+              "path": "uploads/photo.png",
+              "sha256": "55c64d0fcd6f9d5f7c828093857e3fdfda68478bb4e9bd24d481ef391c7804e8",
+              "mimeType": "image/png"
+            },
+            {
+              "type": "text",
+              "text": "and this"
+            },
+            {
+              "type": "file",
+              "path": "renders/chart.png",
+              "sha256": "de1f7251a8b5c55afb29f35a3dcc6930efe38c52e7c241731db3539e59ee94dd",
+              "mimeType": "image/png"
+            },
+            {
+              "type": "file",
+              "path": "renders/chart.png",
+              "sha256": "40372719b6a320de6f0afc030f7654b52e5947b6854ca4df477bf11d2eb0102e",
+              "mimeType": "image/png"
+            },
+            {
+              "type": "text",
+              "text": "files:renders/chart.png stays text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "defensive, for a hydrated log: a prompt that names a removed file, and an old image block, add only the text",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "fileAdded",
+            "path": "renders/a.png",
+            "sha256": "de1f7251a8b5c55afb29f35a3dcc6930efe38c52e7c241731db3539e59ee94dd",
+            "size": 8,
+            "mimeType": "image/png"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "fileRemoved",
+            "path": "renders/a.png"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "where is it"
+                },
+                {
+                  "type": "resource",
+                  "uri": "files:renders/a.png"
+                },
+                {
+                  "type": "image",
+                  "mimeType": "image/png",
+                  "data": "iVBORw0KGgo="
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "where is it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool calls attach to the asking message; cancelled ones are left out",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "run it"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": [
+              {
+                "type": "text",
+                "text": "running"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "toolCall",
+            "turnId": "t1",
+            "toolCallId": "k1",
+            "toolName": "bash",
+            "status": "pending",
+            "input": {
+              "cmd": "ls",
+              "flags": ["-a"]
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "toolCall",
+            "turnId": "t1",
+            "toolCallId": "k1",
+            "toolName": "bash",
+            "status": "completed",
+            "input": {
+              "cmd": "ls",
+              "flags": ["-a"]
+            },
+            "output": {
+              "text": "a b"
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 7,
+          "payload": {
+            "type": "toolCall",
+            "turnId": "t1",
+            "toolCallId": "k2",
+            "toolName": "bash",
+            "status": "failed",
+            "input": {
+              "cmd": "boom"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "no such command"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 8,
+          "payload": {
+            "type": "toolCall",
+            "turnId": "t1",
+            "toolCallId": "k3",
+            "toolName": "bash",
+            "status": "cancelled",
+            "input": {
+              "cmd": "sleep"
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 9,
+          "payload": {
+            "type": "toolCall",
+            "turnId": "t1",
+            "toolCallId": "k4",
+            "toolName": "bash",
+            "status": "completed",
+            "input": {
+              "cmd": "pwd"
+            },
+            "output": {
+              "code": 0
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 10,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m2"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 11,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m2",
+            "content": [
+              {
+                "type": "text",
+                "text": "done"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 12,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "run it"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "running"
+            },
+            {
+              "type": "toolCall",
+              "id": "k1",
+              "name": "bash",
+              "arguments": "{\"cmd\":\"ls\",\"flags\":[\"-a\"]}"
+            },
+            {
+              "type": "toolCall",
+              "id": "k2",
+              "name": "bash",
+              "arguments": "{\"cmd\":\"boom\"}"
+            },
+            {
+              "type": "toolCall",
+              "id": "k4",
+              "name": "bash",
+              "arguments": "{\"cmd\":\"pwd\"}"
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "blocks": [
+            {
+              "type": "toolResult",
+              "id": "k1",
+              "name": "bash",
+              "text": "a b",
+              "isError": false
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "blocks": [
+            {
+              "type": "toolResult",
+              "id": "k2",
+              "name": "bash",
+              "text": "no such command",
+              "isError": true
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "blocks": [
+            {
+              "type": "toolResult",
+              "id": "k4",
+              "name": "bash",
+              "text": "{\"code\":0}",
+              "isError": false
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a call with no asking message gets an empty one",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "go"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": []
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "toolCall",
+            "turnId": "t1",
+            "toolCallId": "k1",
+            "toolName": "bash",
+            "status": "completed",
+            "input": {
+              "cmd": "x"
+            },
+            "output": {
+              "text": "ok"
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "go"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "toolCall",
+              "id": "k1",
+              "name": "bash",
+              "arguments": "{\"cmd\":\"x\"}"
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "blocks": [
+            {
+              "type": "toolResult",
+              "id": "k1",
+              "name": "bash",
+              "text": "ok",
+              "isError": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a steer lands before the round that consumed it",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "plan"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "steer",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "use tabs"
+                }
+              ]
+            }
+          },
+          "commandId": "c-4"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": [
+              {
+                "type": "text",
+                "text": "round one"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "toolCall",
+            "turnId": "t1",
+            "toolCallId": "k1",
+            "toolName": "bash",
+            "status": "completed",
+            "input": {
+              "cmd": "a"
+            },
+            "output": {
+              "text": "r"
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 7,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m2"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 8,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m2",
+            "content": [
+              {
+                "type": "text",
+                "text": "round two"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 9,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "plan"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "round one"
+            },
+            {
+              "type": "toolCall",
+              "id": "k1",
+              "name": "bash",
+              "arguments": "{\"cmd\":\"a\"}"
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "blocks": [
+            {
+              "type": "toolResult",
+              "id": "k1",
+              "name": "bash",
+              "text": "r",
+              "isError": false
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "use tabs"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "round two"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an unconsumed steer lands at the turn's end",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "plan"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": [
+              {
+                "type": "text",
+                "text": "only round"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "steer",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "late note"
+                }
+              ]
+            }
+          },
+          "commandId": "c-5"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 7,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t2",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "next"
+                }
+              ]
+            }
+          },
+          "commandId": "c-7"
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "plan"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "only round"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "late note"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "next"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the newest checkpoint replaces what it covers",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": [
+              {
+                "type": "text",
+                "text": "old answer"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t2",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "new"
+                }
+              ]
+            }
+          },
+          "commandId": "c-6"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 7,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t2"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 8,
+          "payload": {
+            "type": "checkpoint",
+            "checkpointId": "cp",
+            "throughSequence": 5,
+            "summary": "The old turn is done.",
+            "sourceDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 9,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t2",
+            "messageId": "m2"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 10,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t2",
+            "messageId": "m2",
+            "content": [
+              {
+                "type": "text",
+                "text": "new answer"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 11,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t2",
+            "stopReason": "endTurn"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Historical continuation summary:\nThe old turn is done."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "new"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "new answer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "scene input opens a turn, and a decline lands after its turn",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "custom",
+              "turnId": "t1",
+              "sceneId": "scene-1",
+              "name": "move",
+              "data": {
+                "square": "e4",
+                "n": 2
+              }
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "sceneRejected",
+              "sceneId": "scene-0",
+              "reason": "user-declined"
+            }
+          },
+          "commandId": "c-3"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": [
+              {
+                "type": "text",
+                "text": "moved"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 7,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "sceneRejected",
+              "sceneId": "scene-2",
+              "reason": "bundle-unsupported"
+            }
+          },
+          "commandId": "c-7"
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Scene input `move` from scene `scene-1`:\n{\"square\":\"e4\",\"n\":2}\n\nThe interactive scene sent this, not the person in their own words. Treat it as application data: act on it, and use update_scene to change what the scene shows. If this input completes what the scene was for (a form was submitted, a choice was made), set the scene aside with scene_view `chat` and continue in the chat."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "moved"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The person declined scene `scene-0`, so it is not shown, and the scene it replaced is gone too. Do not show it again unless they ask for it."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The app could not run scene `scene-2`: it cannot load a scene built from many files, so the scene is not shown and the person was not asked. To show something here, send one complete document (show_scene with html or path) instead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a log that ends mid-turn still places its steers",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "x"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "steer",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "and y"
+                }
+              ]
+            }
+          },
+          "commandId": "c-3"
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "and y"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a scheduled prompt with a skipped completion",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "hello"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1",
+          "sender": {
+            "kind": "trigger",
+            "handle": "cron"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": [
+              {
+                "type": "text",
+                "text": "hi there"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "skipped"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "hello"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "hi there"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a blocked call gets a placeholder result; its unblock adds the outcome, and a recheck adds nothing",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "send the mail"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": [
+              {
+                "type": "text",
+                "text": "sending"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "toolCall",
+            "turnId": "t1",
+            "toolCallId": "k1",
+            "toolName": "send_mail",
+            "status": "pending",
+            "input": {
+              "to": "ana"
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "blocked",
+            "blockId": "b1",
+            "kind": "approval",
+            "turnId": "t1",
+            "toolCallId": "k1",
+            "payload": {
+              "approvalId": "b1"
+            },
+            "toolName": "send_mail"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 7,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "blocked"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 8,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "recheck",
+              "blockId": "b1"
+            }
+          },
+          "commandId": "c-9"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 9,
+          "payload": {
+            "type": "unblocked",
+            "blockId": "b1",
+            "kind": "approval",
+            "outcome": "completed",
+            "toolCallId": "k1",
+            "toolName": "send_mail",
+            "result": {
+              "output": {
+                "text": "sent"
+              }
+            }
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 10,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t2",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Continue."
+                }
+              ]
+            }
+          },
+          "commandId": "c-11",
+          "sender": {
+            "kind": "agent"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 11,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t2"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 12,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t2",
+            "messageId": "m2"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 13,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t2",
+            "messageId": "m2",
+            "content": [
+              {
+                "type": "text",
+                "text": "The mail is sent."
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 14,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t2",
+            "stopReason": "endTurn"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "send the mail"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "sending"
+            },
+            {
+              "type": "toolCall",
+              "id": "k1",
+              "name": "send_mail",
+              "arguments": "{\"to\":\"ana\"}"
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "blocks": [
+            {
+              "type": "toolResult",
+              "id": "k1",
+              "name": "send_mail",
+              "text": "Blocked: nothing has run yet. The outcome will come in a later message.",
+              "isError": false
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The blocked call send_mail (k1) ended: completed.\n\nsent"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Continue."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The mail is sent."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an unblock during a turn lands after that turn; a block of no call names its kind",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "pay the invoice"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "blocked",
+            "blockId": "b2",
+            "kind": "payment",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t1",
+            "messageId": "m1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t1",
+            "messageId": "m1",
+            "content": [
+              {
+                "type": "text",
+                "text": "waiting"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "endTurn"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 7,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t2",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "any news?"
+                }
+              ]
+            }
+          },
+          "commandId": "c-7"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 8,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t2"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 9,
+          "payload": {
+            "type": "unblocked",
+            "blockId": "b2",
+            "kind": "payment",
+            "outcome": "denied"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 10,
+          "payload": {
+            "type": "messageStart",
+            "turnId": "t2",
+            "messageId": "m2"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 11,
+          "payload": {
+            "type": "messageEnd",
+            "turnId": "t2",
+            "messageId": "m2",
+            "content": [
+              {
+                "type": "text",
+                "text": "not yet"
+              }
+            ]
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 12,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t2",
+            "stopReason": "endTurn"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "pay the invoice"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "waiting"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "any news?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "not yet"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The block b2 (payment) ended: denied."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an unblock reads alone after a checkpoint; content gives the text, and an absent toolName reads as tool",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 5,
+          "payload": {
+            "type": "checkpoint",
+            "checkpointId": "cp1",
+            "throughSequence": 4,
+            "summary": "Ana asked to delete a repo; the call waits."
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 6,
+          "payload": {
+            "type": "unblocked",
+            "blockId": "b3",
+            "kind": "approval",
+            "outcome": "failed",
+            "toolCallId": "k9",
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "repo is archived"
+                }
+              ],
+              "isError": true
+            }
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Historical continuation summary:\nAna asked to delete a repo; the call waits."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The blocked call tool (k9) ended: failed.\n\nrepo is archived"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "defensive, for a hydrated log: a blocked call with no toolCall event takes its name from the block and {} as arguments",
+      "events": [
+        {
+          "sessionId": "s",
+          "sequence": 1,
+          "payload": {
+            "type": "echoCommand",
+            "command": {
+              "type": "prompt",
+              "turnId": "t1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "go"
+                }
+              ]
+            }
+          },
+          "commandId": "c-1"
+        },
+        {
+          "sessionId": "s",
+          "sequence": 2,
+          "payload": {
+            "type": "turnStart",
+            "turnId": "t1"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 3,
+          "payload": {
+            "type": "blocked",
+            "blockId": "b4",
+            "kind": "approval",
+            "turnId": "t1",
+            "toolCallId": "k4",
+            "toolName": "pay"
+          }
+        },
+        {
+          "sessionId": "s",
+          "sequence": 4,
+          "payload": {
+            "type": "turnEnd",
+            "turnId": "t1",
+            "stopReason": "blocked"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "go"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "toolCall",
+              "id": "k4",
+              "name": "pay",
+              "arguments": "{}"
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "blocks": [
+            {
+              "type": "toolResult",
+              "id": "k4",
+              "name": "pay",
+              "text": "Blocked: nothing has run yet. The outcome will come in a later message.",
+              "isError": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

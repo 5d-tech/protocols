@@ -1,0 +1,61 @@
+---
+title: Publish to the index
+description: Put a version of your agent on Agency, and choose who can see it and run it.
+---
+
+Publishing uploads one version of your agent to Agency's index. People can then run it on Agency without your machine being on.
+
+## Publish a version
+
+Sign in, then publish from the project folder:
+
+```sh
+aex login
+npm run build
+aex publish .
+```
+
+`npm run build` is the build command of a project from `aex init`. If your project builds another way, run its own command first.
+
+`aex publish` packs the project into an agent file, checks it, and uploads it. When it finishes, it prints the address of the agent's page, which has the form `https://app.agency/@<namespace>/<name>`.
+
+When the host asks you to approve a publish, `aex publish` prints a link, opens it in your browser, and waits after the upload. Approve the publish on that page, and `aex publish` finishes. If you do not approve within 15 minutes, it stops with "not approved in time; run aex publish again". Nothing is published until you approve.
+
+Two fields of `agent.json` identify what you published:
+
+- `name` is the agent's name within your namespace.
+- `version` must be a semantic version, such as `0.1.0`. A published version can't be changed. To publish a change, raise the version and publish again.
+
+## Choose who can see it
+
+Without a flag, a publish is private. Two flags change that. `aex` sends the visibility with every publish, so pass the flag each time.
+
+| | See and use it on Agency | Download the agent file |
+| --- | --- | --- |
+| No flag (private) | The namespace's members | The namespace's members |
+| `--public` | Anyone | The namespace's members |
+| `--open` | Anyone | Anyone |
+
+With `--open`, other people can also [run the agent on their own machines](../cli/aex.mdx#run-a-published-agent).
+
+## Publish for a team
+
+A namespace is the `@handle` that an agent is published under. Every account has a personal one, and may be a member of team namespaces. `aex whoami` lists yours. Without a flag, `aex publish` uses your personal namespace. To publish into a team's, add `--to`. It combines with the visibility flags:
+
+```sh
+aex publish . --to acme --public
+```
+
+## Add a release note
+
+```sh
+aex publish . --public --note "Adds web search."
+```
+
+The note is optional. It is plain text, up to 2000 characters.
+
+## Who owns a run
+
+When someone runs your published agent on Agency, they are its owner for that run. Agency shows them what your manifest asks for, and they choose what to grant. Agency gives a run none of your keys or accounts: the agent works only with what its owner grants.
+
+That does not cover the files you pack. Everything in the agent file goes to whoever can run or download it, so never pack a secret such as an API key or a token.

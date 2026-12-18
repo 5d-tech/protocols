@@ -1,0 +1,132 @@
+---
+title: Authentication
+description: How a remote Portal agent signs a person in to its own service with OAuth.
+---
+
+Portal runs over HTTP and Server-Sent Events, so an agent does not have to be an `.axe` file on an axe host. Any service can run its own Portal server on its own domain and let clients — including the Agency app — talk to it directly.
+
+This guide covers the OAuth method in [Sign-in methods](./specification/Portal.mdx#sign-in-methods). The client sends the access token in an HTTP header (`Authorization: Bearer …`, RFC 6750). Credentials never appear in command or event payloads. A client that already connects to remote MCP servers can reuse its OAuth implementation.
+
+## The four parties
+
+| OAuth role | Portal party |
+| --- | --- |
+| Resource owner | The person |
+| Client | The Portal client (often a host) |
+| Resource server | The agent, at its `/portal.v1` protocol root |
+| Authorization server | Any OAuth 2.1 / OpenID Connect issuer the agent names |
+
+The client never sees the person's password at the service. The agent verifies the bearer token on each protected request.
+
+## Discovery and challenges
+
+Sign-in starts from the agent's card or a `401` challenge:
+
+1. **Read the card.** A client can fetch `GET /portal.v1/` without credentials and find the OAuth method in `endpoint.auth.methods`.
+
+```json
+{
+  "protocol": "portal.v1",
+  "agent": { "name": "example-bank" },
+  "endpoint": {
+    "sessions": { "hydration": "events" },
+    "auth": {
+      "required": false,
+      "methods": [
+        {
+          "type": "oauth",
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ]
+    }
+  }
+}
+```
+
+If `endpoint.auth.required` is `true`, the client signs the person in before creating a session. If `false`, sessions may start anonymously and sign in only when a turn needs access.
+
+2. **Read protected-resource metadata (RFC 9728).** Insert `/.well-known/oauth-protected-resource` between the origin and the full path of the protocol root. For an agent at `https://bank.example/agent`, the metadata URL ends in `/.well-known/oauth-protected-resource/agent/portal.v1`. For the root-level agent above, the document looks like this.
+
+```json
+{
+  "resource": "https://bank.example/portal.v1",
+  "authorization_servers": ["https://login.bank.example"],
+  "scopes_supported": ["accounts:read", "payments:write"],
+  "bearer_methods_supported": ["header"]
+}
+```
+
+Before signing in, the client must check that `resource` equals the agent's protocol root character for character, and refuse to sign in on a mismatch. That prevents an impostor agent from asking for a token scoped to another agent.
+
+3. **Handle `401` challenges.** Protected routes answer missing credentials with `401` and `WWW-Authenticate: Bearer resource_metadata="…"`, and expired or invalid tokens with `error="invalid_token"` in the same header so the client knows to refresh rather than start a fresh sign-in.
+
+```text
+WWW-Authenticate: Bearer resource_metadata="https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+```
+
+## Signing in and client registration
+
+From `authorization_servers[0]`, the client fetches the authorization server's metadata (trying RFC 8414 and OpenID Connect Discovery paths in the order defined in [Signing in](./specification/Portal.mdx#signing-in)) and checks that its `issuer` matches verbatim.
+
+To obtain a `client_id`, a client picks the first method that applies:
+
+1. A pre-registered client ID issued for that authorization server.
+2. A **client ID metadata document** (an HTTPS URL serving the client's metadata), when the server advertises `client_id_metadata_document_supported: true`.
+3. **Dynamic client registration** (RFC 7591), when the server advertises a `registration_endpoint`.
+4. Otherwise, prompting for a client ID or reporting that it cannot sign in.
+
+The client then runs the OAuth 2.1 authorization code flow with PKCE (`S256`). On the authorization, token and refresh requests, send the exact `resource` value validated during discovery (RFC 8707). For the agent at `https://bank.example/agent`, that value is `https://bank.example/agent/portal.v1`.
+
+## Tokens, sessions, and expiry
+
+- **Audience binding.** The agent accepts only tokens whose audience (`aud`) is its own protocol root, answering any other with `401` and `error="invalid_token"`. Each agent is its own resource.
+- **Session binding.** Once a token is used on a session, that session belongs to that token's subject (`sub`) for life. A request without a token receives `401`; a token for another subject receives `404 session-not-found`. An anonymous session can upgrade to one subject once, and is never moved to another.
+- **No token forwarding.** An agent does not forward the client's token to downstream services; it obtains its own credentials or uses token exchange (RFC 8693).
+- **Stream expiry and refresh.** The agent checks the token when a stream opens and may close the SSE stream when that token expires. The client refreshes the token and resubscribes from its saved `Last-Event-ID` cursor, so replay picks up cleanly with no missed events.
+
+## Sign-in during a turn
+
+When an agent allows anonymous sessions (`endpoint.auth.required: false`) or needs a wider scope mid-conversation (step-up authorization), an open turn cannot reply with `401`. The agent emits a `request` event of kind `authorization`.
+
+```json
+{
+  "sessionId": "s1",
+  "sequence": 6,
+  "correlationId": "req1",
+  "payload": {
+    "type": "request",
+    "turnId": "t2",
+    "kind": "authorization",
+    "payload": {
+      "scope": "accounts:read payments:write",
+      "reason": "To send $40.00 to bob from your account."
+    }
+  }
+}
+```
+
+- `scope` lists every scope the agent needs from now on (including scopes the session already holds), separated by single spaces.
+- `reason` is optional text that the client displays as the agent's words, never as its own.
+- The client opens the authorization server's sign-in page in its own browser or window — never inside a scene or HTML snippet — using only the agent's verified protected-resource metadata, never a URL from event content.
+- Once the person signs in, the client sends a `respond` command with `decision: "authorized"` carrying the new `Authorization: Bearer` token. The agent verifies the token and continues the turn. If the person declines or cancels, the client sends `decision: "decline"` and the agent continues without the grant.
+
+The same flow works when a turn starts from a [scene](./scenes.mdx)'s `custom` command: the scene asks the agent, the agent emits an `authorization` request, the client signs the person in outside the scene, and the agent sends the result back to the scene.
+
+See [Sign in during a turn](./sequences.mdx#sign-in-during-a-turn) for the message order.
+
+## SDK helpers and example
+
+`@portal-protocol/core/v1` exports helpers for the wire rules (pinned by `portal/specs/auth-vectors.json`):
+
+- `protocolRoot`, `protectedResourceMetadataUrl`, and `authorizationServerMetadataUrls`
+- `bearerChallenge` and `parseBearerChallenge`
+- `resourceMatches`, `isResourceMetadataUrl`, `isScopeString`, and `isValidSessionId`
+- `createAgentServer({ auth: { required, resourceMetadata }, ... })` adds an OAuth method to `endpoint.auth.methods` on the card
+
+Token verification and session-to-subject binding sit in a guard layer in front of `AgentServer`. [`bank-auth`](https://github.com/5d-tech/agents/tree/main/bank-auth) in the agents repository is a complete worked example.
+
+## Next
+
+- [Host a remote agent](../../tutorials/remote-agent.mdx) walks through running and exposing `bank-auth`, locally and at a public HTTPS URL.
+- [Sign in during a turn](./sequences.mdx#sign-in-during-a-turn) shows the HTTP commands, SSE events, and OAuth exchange side by side.
+- [Authentication](./specification/Portal.mdx#authentication) in the Portal specification defines every normative requirement.

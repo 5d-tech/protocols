@@ -1,0 +1,91 @@
+---
+title: Overview
+description: How a client talks to an agent over HTTP and Server-Sent Events.
+---
+
+Portal is the protocol between a client and an agent. It is JSON over HTTP, with Server-Sent Events (SSE) for the stream. A client needs one thing to begin: the agent's base URL. How the agent is packed and where it runs don't matter to the client.
+
+These pages are for people and coding agents who write a Portal client or server. To write an agent in TypeScript, the [@portal-protocol/core](../../sdks/portal-protocol.mdx) SDK implements all of this for you.
+
+## The terms
+
+- **Card.** A JSON document at `<base>/portal.v1/` that names the agent and lists what it supports.
+- **Session.** One conversation with the agent. It has an ID and an event log.
+- **Command.** What a client sends. The main ones are `prompt`, `cancel`, `respond` (the answer to a question), `custom` (an input from a scene), `sceneRejected`, and `recheck` (check a waiting approval again). Every command carries a `commandId` that the client makes up, so that sending it twice is safe.
+- **Event.** What the agent sends, over the session's stream. Everything that happens in a session is an event, including the echo of each accepted command.
+- **Turn.** The agent's work on one prompt, from `turnStart` to `turnEnd`.
+- **Durable and transient.** A durable event has a `sequence` number and belongs to the log. A transient event, such as a `textDelta`, has none and is only for live display.
+
+## One exchange
+
+All routes are under `<base>/portal.v1`.
+
+```text
+GET  /                          read the card
+POST /sessions                  create a session, and get its ID
+GET  /sessions/{id}/events      subscribe to the event stream (SSE)
+POST /sessions/{id}/commands    send a command
+```
+
+The examples here use the echo agent from [Connect a client and server](./client-server.mdx). Its card looks like this, with some optional fields left out. The `agent` block says what the agent is, and the `endpoint` block says how this address serves it. `protocol`, `agent.name` and `endpoint.sessions.hydration` are always there. For a time, a server also writes the older flat fields (`name`, `hydration` and the rest) beside the blocks, so that older clients can still read the card.
+
+```json
+{
+  "protocol": "portal.v1",
+  "agent": { "name": "echo", "description": "Says back what you said." },
+  "endpoint": { "sessions": { "hydration": "events" } }
+}
+```
+
+Create a session with an empty JSON object. The reply is the session's state, and `sessionId` is the ID for the other routes.
+
+```sh
+curl -X POST http://127.0.0.1:8787/portal.v1/sessions \
+  -H "Content-Type: application/json" -d '{}'
+```
+
+A command is an envelope around a `payload`. The client makes up `commandId` and, for a prompt, `turnId`. Both must be unique in the session. The short IDs here keep the example readable, and a UUID is the usual choice.
+
+```sh
+curl -X POST http://127.0.0.1:8787/portal.v1/sessions/<sessionId>/commands \
+  -H "Content-Type: application/json" \
+  -d '{
+    "commandId": "c1",
+    "payload": {
+      "type": "prompt",
+      "turnId": "t1",
+      "content": [{ "type": "text", "text": "hello" }]
+    }
+  }'
+```
+
+The reply, `{ "commandId": "c1", "sequence": 1 }`, only says that the command was accepted, and where its echo is in the log. The outcome arrives on the event stream: an `echoCommand`, then `turnStart`, the message, and `turnEnd`. [Stream a reply](./sequences.mdx#stream-a-reply) shows the order.
+
+Subscribe before you send the prompt, so that you see the live text. The stream opens with a `sessionState` event, and once that has arrived the subscription is live:
+
+```sh
+curl -N http://127.0.0.1:8787/portal.v1/sessions/<sessionId>/events
+```
+
+Portal leaves sign-in to the transport: a request carries a session cookie or an OAuth bearer token ([Authentication](./authentication.mdx)), and an agent may allow anonymous access. The echo agent needs none.
+
+## The log is the conversation
+
+The durable events of a session, in order, are its full record. Three things follow from that:
+
+- **Reconnect.** A client saves the last `sequence` it stored and sends it as the `Last-Event-ID` header, or as `?after=<sequence>`. The agent replays what came after.
+- **Restore.** An agent whose card's `endpoint.sessions.hydration` is `"events"` can rebuild a session from its log after its process has gone. Whoever holds the log sends it back with `PUT /sessions/{id}`.
+- **Fork.** `POST /sessions` with a log creates a new session that starts from that history.
+
+## What an agent may support
+
+The card says what is optional. `agent.features` containing `scene.v1` means the agent has [scenes](./scenes.mdx). An `endpoint.files` entry means the session has files. A client that doesn't show scenes still gets the whole conversation.
+
+## Where to go next
+
+- [Connect a client and server](./client-server.mdx) runs an echo agent, with no model and no virtual machine.
+- [Authentication](./authentication.mdx) explains how a remote Portal agent signs people in to its own service with OAuth.
+- [Common event sequences](./sequences.mdx) shows turns, tool calls, questions, waits, scenes and recovery.
+- [Event reference](./events.mdx) lists each event and what a client does with it.
+- [Scenes](./scenes.mdx) describes a scene's life on the wire.
+- The [Portal specification](./specification/Portal.mdx) defines the wire contract, and wins where a guide differs. It is in [5d-tech/protocols](https://github.com/5d-tech/protocols) under `portal/specs/`, with the [TypeSpec schema](/markdown/portal/specs/main.tsp) and the conformance vectors.

@@ -1,0 +1,266 @@
+---
+title: Give it a world
+description: Build an agent with a scene, an interface of its own where you and the model both act.
+---
+
+The agents you have built so far live in a chat. In this tutorial you build one with an interface of its own: a small piano. You play it, and so does the model. Nobody types, and the model never says a word.
+
+The piano is a [scene](../concepts/scenes.mdx). You will write it with scene-loop, the SDK for agents with scenes.
+
+This walkthrough uses `aex` and an Agency login, as in [Create your first agent](./first-agent.mdx). You don't need Bun on your machine: the agent runs with it inside the virtual machine. Turn your sound on.
+
+## Start a project
+
+Create a new agent, and add scene-loop to it:
+
+```sh
+aex init duet
+cd duet
+SDK=$(node -p 'require("./package.json").dependencies["@portal-protocol/core"]')
+npm install --save-exact "@5d-tech/scene-loop@$SDK" typebox@1.3.27
+```
+
+The last two lines install scene-loop from npm, at the same version as the SDK packages `aex init` added. `typebox` describes the arguments of each action, and this is the version scene-loop uses.
+
+## Ask for a model that can use tools
+
+The model acts in a scene through tools, so the agent needs a model that supports them. In `agent.json`, change the `model` entry so that the `runtime` block reads:
+
+```json
+"runtime": {
+  "model": {
+    "default": {
+      "capabilities": ["tool_use"],
+      "description": "Plays the piano with you."
+    }
+  },
+  "memory": [],
+  "mcp": {},
+  "web": [],
+  "userSummary": []
+},
+```
+
+`default` is the name the code uses for this model.
+
+## Write the piano
+
+Replace everything in `src/agent.ts` with this:
+
+```ts
+import { sceneApp, serveApp } from "@5d-tech/scene-loop";
+import { Type } from "typebox";
+
+const KEYS = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"];
+const Note = Type.Union(KEYS.map((key) => Type.Literal(key)));
+
+/** One note of the tune, and who played it. */
+type Played = { note: string; by: "person" | "model" };
+
+/** The agent's state: every note played so far, by either player. */
+type Tune = { tune: Played[] };
+
+export const duet = sceneApp({
+  title: "Duet",
+  // What the agent looks like: eight piano keys.
+  html: `
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    </style>
+    <div id="keys" style="display: flex; gap: 4px"></div>
+    <script>
+      const pitch = { C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, A4: 440, B4: 494, C5: 523 };
+      const keys = {};
+      let audio, heard = null, phrase = [], pause;
+
+      // Sound and light for one note. This runs in the page, so it is instant.
+      function sound(note, color) {
+        audio ??= new AudioContext();
+        const tone = audio.createOscillator(), volume = audio.createGain();
+        tone.frequency.value = pitch[note];
+        volume.gain.setValueAtTime(0.3, audio.currentTime);
+        volume.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.5);
+        tone.connect(volume).connect(audio.destination);
+        tone.start();
+        tone.stop(audio.currentTime + 0.5);
+        keys[note].style.background = color;
+        setTimeout(() => { keys[note].style.background = "white"; }, 250);
+      }
+
+      // Sends the collected phrase to the agent as one play event.
+      function send() {
+        window.kit.send("play", { notes: phrase });
+        phrase = [];
+      }
+
+      Object.keys(pitch).forEach((note, i) => {
+        const key = keys[note] = document.createElement("button");
+        key.style = "width: 3rem; height: 9rem; padding-top: 5.5rem; background: white; border: 1px solid #999; border-radius: 0 0 6px 6px";
+        // Each key shows its number and its note.
+        key.innerHTML = "<b>" + (i + 1) + "</b><br>" + note;
+        key.onclick = () => {
+          sound(note, "gold");
+          // Collect the phrase, and send it to the agent when you pause.
+          // A phrase holds 16 notes at most, so a full one goes at once.
+          phrase.push(note);
+          clearTimeout(pause);
+          if (phrase.length === 16) send();
+          else pause = setTimeout(send, 1200);
+        };
+        document.querySelector("#keys").append(key);
+      });
+
+      // Sound the model's new notes. The person's own have sounded already.
+      window.kit.view("tune", (tune) => {
+        if (heard !== null)
+          tune.slice(heard).filter((played) => played.by === "model")
+            .forEach((played, i) => setTimeout(() => sound(played.note, "tomato"), i * 350));
+        heard = tune.length;
+      });
+    </script>
+  `,
+  // What the agent knows: every note played so far, by either of you.
+  state: { app: { load: (): Tune => ({ tune: [] }) } },
+  views: { tune: { of: ({ app }) => app.tune } },
+  // What can happen. There is one action, and it belongs to both of you.
+  events: (on) => ({
+    play: on({
+      description: "Plays a phrase on the piano, one note per beat.",
+      args: Type.Object({
+        notes: Type.Array(Note, { minItems: 1, maxItems: 16 }),
+      }),
+      run: ({ app, args, origin }, loop) => {
+        // The keys raise this event from the scene, and the model as a tool.
+        const by: Played["by"] = origin === "scene" ? "person" : "model";
+        app.tune.push(...args.notes.map((note): Played => ({ note, by })));
+        // When the person played, it is the model's turn.
+        if (by === "person")
+          loop.turn(`The person played: ${args.notes.join(" ")}`);
+      },
+    }),
+  }),
+  turns: {
+    model: "default",
+    system:
+      "You are at a piano with the person. You cannot speak: answer only with the play tool, once. If what they played is the start of a tune you know, play its next phrase. Otherwise answer with a short phrase of your own that fits theirs. Say nothing.",
+    tools: ["play"],
+  },
+});
+
+if (import.meta.main) {
+  const agent = await serveApp(duet);
+  Bun.serve({
+    hostname: process.env.HOST,
+    port: Number(process.env.PORT ?? 8080),
+    fetch: agent.fetch,
+    idleTimeout: 255,
+  });
+}
+```
+
+That is the whole agent. `sceneApp` describes it, and the last lines serve it. More than half of it is the page, which draws the keys and makes the sound. The agent's own part is short:
+
+- **The state** is the tune: every note played so far, and who played it.
+- **The view** hands the tune to the page.
+- **The event** is the one thing that can happen, `play`. The page raises it with `window.kit.send`.
+- **The turns** block gives the model its instructions and one tool, which is `play` again.
+
+## Play
+
+Build, and run with the web client:
+
+```sh
+npm run build
+aex run . --web --pic agency
+```
+
+`aex` first asks what to give the agent: other connectors, access before it asks, and the internet. The piano needs none of them, so answer no to each.
+
+Your browser then opens. The client asks whether to show the agent's scene, because a scene is code from the agent. Approve it.
+
+The terminal chat can show scenes too, in a terminal with Kitty graphics. This tutorial uses the browser, because the piano needs sound.
+
+Press a few keys. Each one sounds at once. Now play the start of a tune you know, and stop. Each key shows a number. Try:
+
+```text
+1 1 5 5 6 6 5
+```
+
+Wait a moment. The piano plays the next phrase by itself.
+
+Try another opening, such as `3 3 4 5 5 4 3 2`. Then play something you made up. The model has no tune to finish, so it answers with a phrase of its own, which can take longer.
+
+## What happened
+
+1. Each key you pressed made its sound in the page. Nothing was sent, so nothing had to wait.
+2. When you paused, the page sent your phrase to the agent, by raising `play` with `window.kit.send`.
+3. The `play` handler added your notes to the tune. Because the event came from the scene, it marked them as yours and started a model turn with `loop.turn`.
+4. The model had one tool, `play`. It recognised the tune and called the tool with the next notes.
+5. The same handler ran again and added the model's notes, marked as the model's. The view sent the page the longer tune, and the page played the model's new notes.
+
+You and the model used the same action, and neither of you sent a message. You wrote no code that knows any tune. The handler only keeps a list of notes and who played each; knowing what comes next is the model's part.
+
+## What runs where
+
+The piano splits its work three ways, and every scene has the same three places to put things:
+
+- **The page** does what must be instant: the sound and the light of a key.
+- **The agent's code** does what a rule can decide: keeping the tune, and deciding when the model gets a turn.
+- **The model** does what takes knowledge or judgment: recognising a tune, and answering one.
+
+The model is called once for each phrase, not once for each key. That is your code's decision, in the lines that check `origin`.
+
+## Add an action that needs no model
+
+Not everything in a scene needs the model. Show the tune under the keys, and give the person a way to start over, handled by plain code.
+
+In the `html`, add two elements after the `keys` line:
+
+```html
+<p id="score"></p>
+<button id="clear">Start over</button>
+```
+
+In the script, add one line at the end of the `window.kit.view` callback, and a handler after the callback:
+
+```js
+document.querySelector("#score").textContent = tune.map((played) => played.note).join(" ");
+```
+
+```js
+document.querySelector("#clear").onclick = () => {
+  // Drop a phrase that has not been sent yet.
+  clearTimeout(pause);
+  phrase = [];
+  window.kit.send("clear", {});
+};
+```
+
+In `events`, add a handler beside `play`:
+
+```ts
+// The person's action, handled by code. No model is called.
+clear: on({
+  args: Type.Object({}),
+  run: ({ app }) => {
+    app.tune = [];
+  },
+}),
+```
+
+Stop the agent with Ctrl+C in the terminal, then build and run again with the same two commands. Play a phrase and wait for the answer: the notes you both played are listed under the keys. Press Start over, and the list empties at once, because no model was asked.
+
+The model can't start over, because `clear` is not in its `tools`. To let it, add `"clear"` to the list and give the event a `description`, so the model knows what it is for.
+
+## Change its shape
+
+The piano is eight buttons because that is short to type. Nothing else about the agent depends on it. Replace the `html` with a full keyboard, a drum pad or a row of bells, and the action stays as it is.
+
+That is what a scene gives you: the agent is whatever its page shows and its actions allow. [Scenes](../concepts/scenes.mdx) has more on what you can make, and on what to keep in the page and what to send to the agent.
+
+## Next
+
+- [scene-loop](../sdks/scene-loop.mdx) covers state that survives a restart, timers, longer tasks, and testing an agent without a model.
+- The [agents repository](https://github.com/5d-tech/agents) has finished scenes to run and read. [`duet`](https://github.com/5d-tech/agents/tree/main/duet) is this piano, with tests, and [`tally`](https://github.com/5d-tech/agents/tree/main/tally) is the smallest.
+- [Publish your agent](../agency/publish.mdx) so other people can meet it.
+- [Host a remote agent](./remote-agent.mdx) to serve Portal from your own infrastructure and sign people in with OAuth.

@@ -1,0 +1,66 @@
+---
+title: "@portal-protocol/core"
+description: Build Portal clients and serve agents with a TypeScript session engine and event stream.
+---
+
+`@portal-protocol/core` is the TypeScript SDK for [Portal](../protocols/portal/index.mdx). It has two sides: a server that makes your program an agent, and a client that talks to any agent. Import both from `@portal-protocol/core/v1`, which runs under Bun, Node and in a browser.
+
+**On the server,** you write one function, `runTurn`, and pass it to `createAgentServer`. The function gets the prompt and a context, and through the context it sends messages, reports tool calls and asks the person questions. The SDK does the rest of the protocol: the HTTP routes, the sessions, and the numbered event log, from which a client that reconnects replays the durable events it missed.
+
+**On the client,** give `AgentClient` an agent's base URL. It reads what the agent supports and opens a session. `session.promptAndWait` returns the finished turn, which suits a script. `session.prompt` gives you the events as they happen, which suits a chat interface.
+
+Two more exports are worth knowing. `eventsBeforeTurn` and `transcriptFromEvents` rebuild the conversation from the event log, which is how the agent from `aex init` gives the model its history. `runConformance` tests any running Portal server against the protocol.
+
+[Connect a client and server](../protocols/portal/client-server.mdx) walks through both sides.
+
+## Serve an echo agent
+
+Save this as `server.ts` and start it with `bun server.ts`. Each turn sends the prompt back as one message. The server needs Bun because of `Bun.serve`. `agent.fetch` is a standard handler that takes a `Request` and returns a `Response`, so any server that accepts one will do.
+
+```ts
+import { contentText, createAgentServer } from "@portal-protocol/core/v1";
+
+const agent = createAgentServer({
+  name: "echo",
+  description: "Echoes the prompt.",
+  runTurn: async (ctx) => {
+    const message = ctx.message();
+    message.text(contentText(ctx.prompt));
+    message.end();
+  },
+});
+
+Bun.serve({
+  hostname: "127.0.0.1",
+  port: 8787,
+  fetch: agent.fetch,
+  idleTimeout: 30,
+});
+```
+
+## Send a prompt
+
+Run this in a separate process. Pass the agent's base URL and the client handles discovery and the event subscription.
+
+```ts
+import { AgentClient } from "@portal-protocol/core/v1";
+
+const client = new AgentClient({ baseUrl: "http://127.0.0.1:8787" });
+const session = await client.createSession({ platform: "cli" });
+
+try {
+  const { text, turnEnd } = await session.promptAndWait("Hello, Portal.");
+  console.log(text);
+  console.log(turnEnd.stopReason);
+} finally {
+  await session.close();
+}
+```
+
+Use `session.prompt("Hello, Portal.")` as an async iterator when you want to render the live events yourself.
+
+## Reference
+
+- The [package README](https://github.com/5d-tech/packages/blob/main/packages/portal-protocol/README.md) covers session recovery, files, scenes, and conformance tests.
+- [Portal v1 specification](../protocols/portal/specification/Portal.mdx) and [event reference](../protocols/portal/events.mdx) describe the wire contract and event payloads.
+- In the agents repository, [`one-file`](https://github.com/5d-tech/agents/tree/main/one-file) has the echo agent, [`morphy`](https://github.com/5d-tech/agents/tree/main/morphy) uses the `@portal-protocol/core/pi` adapter, and [`bank-auth`](https://github.com/5d-tech/agents/tree/main/bank-auth) shows a remote Portal server with OAuth sign-in ([Authentication](../protocols/portal/authentication.mdx), [Host a remote agent](../tutorials/remote-agent.mdx)).

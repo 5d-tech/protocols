@@ -1,0 +1,62 @@
+{
+  "manifestVersion": 1,
+  "name": "reference-agent",
+  "displayName": "Reference Agent",
+  "version": "0.1.0",
+  "about": {
+    "summary": "One line about the agent, at most 140 characters.",
+    "description": "Instructions for the user. No max."
+  },
+  "visuals": {
+    "icon": "icon.png",
+    "creatorColor": "rgba(58, 241, 96, 1)"
+  },
+  "repo": "https://github.com/5d-tech/protocols/tree/main/axe/specs",
+  "documentation": "https://github.com/5d-tech/protocols/blob/main/axe/specs/file-format.md",
+  "runtime": {
+    "model": {
+      "default": {
+        "recommended": ["anthropic/claude-opus-4", "openai/gpt-5"],
+        "capabilities": ["tool_use"],
+        "description": "Talks with the user and runs the tools."
+      },
+      "fast": {
+        "recommended": ["deepseek/deepseek-v4-flash"],
+        "description": "Short, cheap steps such as titles and summaries."
+      },
+      "triage": {
+        "type": "systemone",
+        "recommended": ["typesafe/jev-latest"],
+        "description": "Routes each request and scores how urgent it is."
+      }
+    },
+    "memory": ["owned"],
+    "mcp": {
+      "linear": {
+        "type": "http",
+        "url": "https://mcp.linear.app/mcp",
+        "required": true
+      }
+    },
+    "web": ["search"],
+    "userSummary": [],
+    "pay": [],
+    "schedule": ["resume"]
+  },
+  "network": "*",
+  "entrypoint": "bun dist/agent.js",
+  "protocol": "portal.v1",
+  "env": {
+    "target": "linux/amd64-glibc",
+    "requires": ["bun"],
+    "resources": { "vcpus": 2, "memoryMiB": 2048, "diskMiB": 16384 }
+  },
+  "meta": {
+    "harness": "pi",
+    "tags": ["Personal Assistant"]
+  },
+  "schedule": {
+    "cron": "0 9 * * 1-5",
+    "prompt": "Check for changes and report only useful results."
+  }
+}

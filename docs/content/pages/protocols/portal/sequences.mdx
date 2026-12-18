@@ -1,0 +1,166 @@
+---
+title: Common event sequences
+description: Follow HTTP commands and streamed events through a turn, a wait, a scene, and recovery.
+---
+
+Routes below are relative to the agent's `/portal.v1` root. Commands go to `POST /sessions/{id}/commands`. Each example shows one possible order. The HTTP response and SSE stream are separate connections, so the client may see an echo before it receives the HTTP acknowledgement. In these diagrams, `SSE ~` marks live, unsequenced data.
+
+## Stream a reply
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as Agent
+    C->>A: POST /sessions
+    A-->>C: HTTP session ID
+    C->>A: GET /sessions/{id}/events
+    A-->>C: SSE ~ sessionState
+    C->>A: POST prompt with turnId
+    A-->>C: HTTP acknowledgement with echo sequence
+    A-->>C: SSE echoCommand (prompt)
+    A-->>C: SSE turnStart
+    A-->>C: SSE messageStart
+    loop For each streamed text chunk
+        A-->>C: SSE ~ textDelta
+    end
+    A-->>C: SSE messageEnd with content
+    A-->>C: SSE turnEnd
+```
+
+The client renders live text as it arrives and commits the complete content from `messageEnd`. Optional reasoning events also belong to the message.
+
+## Run a tool and ask a question
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as Agent
+    A-->>C: SSE toolCall (inProgress)
+    A-->>C: SSE request with correlationId
+    C->>A: POST respond with correlationId
+    A-->>C: HTTP acknowledgement
+    A-->>C: SSE echoCommand (respond)
+    A-->>C: SSE toolCall (completed)
+    A-->>C: SSE turnEnd
+```
+
+A request can appear with or without a tool call. The turn stays open while the agent waits for a response. Render a tool's terminal status using its `toolCallId`.
+
+## Sign in during a turn
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as Remote agent
+    participant AS as Authorization server
+    C->>A: POST prompt with turnId
+    A-->>C: HTTP acknowledgement
+    A-->>C: SSE echoCommand (prompt)
+    A-->>C: SSE turnStart
+    A-->>C: SSE toolCall (failed)
+    A-->>C: SSE request (authorization, scope and reason)
+    Note over C,AS: Client verifies metadata and signs the person in (OAuth 2.1 + PKCE)
+    C->>AS: Authorization code and token request (resource = agent root)
+    AS-->>C: Access token (aud = agent root) and refresh token
+    C->>A: POST respond (authorized) with Bearer token
+    A-->>C: HTTP acknowledgement
+    A-->>C: SSE echoCommand (respond)
+    A-->>C: SSE toolCall (completed)
+    A-->>C: SSE messageStart, textDelta, messageEnd
+    A-->>C: SSE turnEnd
+```
+
+If the person cancels or declines consent, the client sends `respond` with `decision: "decline"` and the agent finishes the turn without the grant. The same exchange applies when a turn starts from a scene's `custom` command. See [Authentication](./authentication.mdx) and [Sign-in during a turn](./specification/Portal.mdx#sign-in-during-a-turn).
+
+## Wait for a host approval
+
+```mermaid
+sequenceDiagram
+    participant C as Portal client
+    participant A as Agent harness
+    participant H as Runtime host / owner
+    A->>H: Call tool
+    A-->>C: SSE toolCall (pending)
+    H-->>A: input_required
+    A-->>C: SSE blocked
+    A-->>C: SSE turnEnd (blocked)
+    Note over H: Owner decides
+    opt Host notifies harness
+        H-->>A: Recheck
+    end
+    A->>H: Retry with requestState
+    H-->>A: Final result
+    A-->>C: SSE unblocked
+```
+
+The owner decides on the host. The harness retries after a host notification or at a paced interval. See [axe approvals](../axe/approvals.mdx).
+
+## Cancel a turn
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as Agent
+    C->>A: POST cancel with turnId
+    A-->>C: HTTP acknowledgement
+    A-->>C: SSE echoCommand (cancel)
+    A-->>C: SSE terminal events for open work
+    A-->>C: SSE turnEnd with stopReason
+```
+
+The acknowledged command requests cancellation. Render the eventual stop reason, which can reflect work that finished before cancellation took effect.
+
+## Install and interact with a scene
+
+```mermaid
+sequenceDiagram
+    participant S as Scene document
+    participant C as Client
+    participant A as Agent
+    A-->>C: SSE setScene with sceneId
+    Note over C: The person approves
+    C->>S: Load in isolation
+    S->>C: Custom input
+    C->>A: POST custom command
+    A-->>C: HTTP acknowledgement
+    A-->>C: SSE echoCommand (custom)
+    A-->>C: SSE turnStart
+    A-->>C: SSE custom output
+    C->>S: Apply scene update
+    A-->>C: SSE turnEnd
+```
+
+If the person declines, the client sends the `sceneRejected` command and does not load the document. See [Scenes](./scenes.mdx).
+
+## Reconnect to a running agent
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as Running agent
+    Note over C,A: Events stream disconnects
+    C->>A: GET events with Last-Event-ID = 42
+    A-->>C: Replay durable events 43, 44, …
+    opt Turn active when the client connects
+        A-->>C: SSE ~ catchUp
+    end
+    A-->>C: Continue live delivery
+```
+
+A fresh subscription without a cursor gets a snapshot without replay. A reconnect with a cursor gets replay instead. Use the last durable sequence that you have saved and ignore repeats already committed. If the cursor is outside what the agent still keeps, the request fails with `409 cursor-out-of-range`. Then the client can't catch up from the agent, and needs the full log from wherever it is stored.
+
+## Restore a lost process
+
+```mermaid
+sequenceDiagram
+    participant L as Log holder
+    participant A as Replacement agent
+    L->>A: PUT /sessions/{id} with events seed
+    Note over A: Restore session
+    A-->>L: HTTP SessionState
+    L->>A: Subscribe from last persisted cursor
+    A-->>L: Replay newer durable events
+    A-->>L: Continue live delivery
+```
+
+Event hydration depends on the agent's advertised mode. The log holder retains the durable events outside the lost process. With supported checkpoints and cut seeds, the replacement can use a checkpoint and its tail instead of receiving the entire history. See **Hydration** and **Cut seeds** in the [Portal specification](./specification/Portal.mdx).

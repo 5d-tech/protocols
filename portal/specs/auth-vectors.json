@@ -1,0 +1,1246 @@
+[
+  {
+    "name": "challenge: bare Bearer",
+    "kind": "challenge",
+    "header": "Bearer",
+    "params": {}
+  },
+  {
+    "name": "challenge: invalid_token",
+    "kind": "challenge",
+    "header": "Bearer error=\"invalid_token\"",
+    "params": {
+      "error": "invalid_token"
+    }
+  },
+  {
+    "name": "challenge: resource_metadata and scope",
+    "kind": "challenge",
+    "header": "Bearer resource_metadata=\"https://bank.example/.well-known/oauth-protected-resource/portal.v1\", scope=\"accounts:read\"",
+    "params": {
+      "resource_metadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1",
+      "scope": "accounts:read"
+    }
+  },
+  {
+    "name": "challenge: insufficient_scope with two scopes",
+    "kind": "challenge",
+    "header": "Bearer error=\"insufficient_scope\", scope=\"accounts:read payments:write\"",
+    "params": {
+      "error": "insufficient_scope",
+      "scope": "accounts:read payments:write"
+    }
+  },
+  {
+    "name": "challenge: scheme is case-insensitive, token value",
+    "kind": "challenge",
+    "header": "bearer error=invalid_token",
+    "params": {
+      "error": "invalid_token"
+    }
+  },
+  {
+    "name": "challenge: parameter names are case-insensitive, with spaces around =",
+    "kind": "challenge",
+    "header": "Bearer  Error = \"invalid_token\"",
+    "params": {
+      "error": "invalid_token"
+    }
+  },
+  {
+    "name": "challenge: escaped quotes in a quoted string",
+    "kind": "challenge",
+    "header": "Bearer realm=\"a \\\"quoted\\\" realm\"",
+    "params": {
+      "realm": "a \"quoted\" realm"
+    }
+  },
+  {
+    "name": "challenge: a comma inside a quoted string",
+    "kind": "challenge",
+    "header": "Bearer scope=\"a,b\", error=\"invalid_token\"",
+    "params": {
+      "scope": "a,b",
+      "error": "invalid_token"
+    }
+  },
+  {
+    "name": "challenge: Bearer after another scheme",
+    "kind": "challenge",
+    "header": "Basic realm=\"x\", Bearer error=\"invalid_token\"",
+    "params": {
+      "error": "invalid_token"
+    }
+  },
+  {
+    "name": "challenge: Bearer before another scheme",
+    "kind": "challenge",
+    "header": "Bearer error=\"invalid_token\", Basic realm=\"x\"",
+    "params": {
+      "error": "invalid_token"
+    }
+  },
+  {
+    "name": "challenge: Bearer after DPoP",
+    "kind": "challenge",
+    "header": "DPoP algs=\"ES256\", Bearer resource_metadata=\"https://bank.example/.well-known/oauth-protected-resource/portal.v1\"",
+    "params": {
+      "resource_metadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+    }
+  },
+  {
+    "name": "challenge: no Bearer challenge",
+    "kind": "challenge",
+    "header": "Basic realm=\"x\"",
+    "params": null
+  },
+  {
+    "name": "challenge: a longer scheme name is not Bearer",
+    "kind": "challenge",
+    "header": "Bearerx error=\"a\"",
+    "params": null
+  },
+  {
+    "name": "challenge: empty header",
+    "kind": "challenge",
+    "header": "",
+    "params": null
+  },
+  {
+    "name": "challenge: unterminated quoted string",
+    "kind": "challenge",
+    "header": "Bearer error=\"invalid_token",
+    "params": null
+  },
+  {
+    "name": "challenge: repeated parameter",
+    "kind": "challenge",
+    "header": "Bearer error=\"a\", error=\"b\"",
+    "params": null
+  },
+  {
+    "name": "challenge: an empty quoted value",
+    "kind": "challenge",
+    "header": "Bearer realm=\"\", error=\"invalid_token\"",
+    "params": {
+      "realm": "",
+      "error": "invalid_token"
+    }
+  },
+  {
+    "name": "challenge: an empty value then a repeat",
+    "kind": "challenge",
+    "header": "Bearer error=\"\", error=\"x\"",
+    "params": null
+  },
+  {
+    "name": "challenge: Bearer after a Negotiate token68",
+    "kind": "challenge",
+    "header": "Negotiate YIIBhg==, Bearer resource_metadata=\"https://bank.example/.well-known/oauth-protected-resource/portal.v1\"",
+    "params": {
+      "resource_metadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+    }
+  },
+  {
+    "name": "challenge: Bearer after a Basic token68",
+    "kind": "challenge",
+    "header": "Basic dXNlcg==, Bearer error=\"invalid_token\"",
+    "params": {
+      "error": "invalid_token"
+    }
+  },
+  {
+    "name": "challenge: a trailing comma",
+    "kind": "challenge",
+    "header": "Bearer error=\"invalid_token\",",
+    "params": {
+      "error": "invalid_token"
+    }
+  },
+  {
+    "name": "challenge: parameters without a comma",
+    "kind": "challenge",
+    "header": "Bearer error=invalid_token scope=x",
+    "params": null
+  },
+  {
+    "name": "challenge: a scheme after a parameter without a comma",
+    "kind": "challenge",
+    "header": "Bearer a=b Basic",
+    "params": null
+  },
+  {
+    "name": "challenge: a token68 on Bearer",
+    "kind": "challenge",
+    "header": "Bearer abc==",
+    "params": null
+  },
+  {
+    "name": "challenge: an empty token value",
+    "kind": "challenge",
+    "header": "Bearer error=, scope=x",
+    "params": null
+  },
+  {
+    "name": "protocol root of https://bank.example",
+    "kind": "protocolRoot",
+    "baseUrl": "https://bank.example",
+    "protocolRoot": "https://bank.example/portal.v1"
+  },
+  {
+    "name": "protocol root of https://bank.example/",
+    "kind": "protocolRoot",
+    "baseUrl": "https://bank.example/",
+    "protocolRoot": "https://bank.example/portal.v1"
+  },
+  {
+    "name": "protocol root of https://bank.example/agents/bank/",
+    "kind": "protocolRoot",
+    "baseUrl": "https://bank.example/agents/bank/",
+    "protocolRoot": "https://bank.example/agents/bank/portal.v1"
+  },
+  {
+    "name": "protocol root of http://localhost:4300",
+    "kind": "protocolRoot",
+    "baseUrl": "http://localhost:4300",
+    "protocolRoot": "http://localhost:4300/portal.v1"
+  },
+  {
+    "name": "protocol root of https://Bank.example",
+    "kind": "protocolRoot",
+    "baseUrl": "https://Bank.example",
+    "protocolRoot": "https://Bank.example/portal.v1"
+  },
+  {
+    "name": "metadata URL of https://bank.example/portal.v1",
+    "kind": "metadataUrl",
+    "protocolRoot": "https://bank.example/portal.v1",
+    "metadataUrl": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+  },
+  {
+    "name": "metadata URL of https://bank.example/agents/bank/portal.v1",
+    "kind": "metadataUrl",
+    "protocolRoot": "https://bank.example/agents/bank/portal.v1",
+    "metadataUrl": "https://bank.example/.well-known/oauth-protected-resource/agents/bank/portal.v1"
+  },
+  {
+    "name": "metadata URL of http://localhost:4300/portal.v1",
+    "kind": "metadataUrl",
+    "protocolRoot": "http://localhost:4300/portal.v1",
+    "metadataUrl": "http://localhost:4300/.well-known/oauth-protected-resource/portal.v1"
+  },
+  {
+    "name": "metadata URL of a root with a port and capitals, kept verbatim",
+    "kind": "metadataUrl",
+    "protocolRoot": "https://Bank.Example:443/portal.v1",
+    "metadataUrl": "https://Bank.Example:443/.well-known/oauth-protected-resource/portal.v1"
+  },
+  {
+    "name": "metadata URL of a root without a scheme",
+    "kind": "metadataUrl",
+    "protocolRoot": "bank.example/portal.v1",
+    "metadataUrl": null
+  },
+  {
+    "name": "authorization server metadata URLs of an issuer without a path",
+    "kind": "authServerMetadataUrls",
+    "issuer": "https://auth.example",
+    "urls": [
+      "https://auth.example/.well-known/oauth-authorization-server",
+      "https://auth.example/.well-known/openid-configuration"
+    ]
+  },
+  {
+    "name": "authorization server metadata URLs of an issuer that is only a trailing /",
+    "kind": "authServerMetadataUrls",
+    "issuer": "https://auth.example/",
+    "urls": [
+      "https://auth.example/.well-known/oauth-authorization-server",
+      "https://auth.example/.well-known/openid-configuration"
+    ]
+  },
+  {
+    "name": "authorization server metadata URLs of an issuer with a path",
+    "kind": "authServerMetadataUrls",
+    "issuer": "https://auth.example/realms/bank",
+    "urls": [
+      "https://auth.example/.well-known/oauth-authorization-server/realms/bank",
+      "https://auth.example/.well-known/openid-configuration/realms/bank",
+      "https://auth.example/realms/bank/.well-known/openid-configuration"
+    ]
+  },
+  {
+    "name": "authorization server metadata URLs of a path issuer with a trailing /",
+    "kind": "authServerMetadataUrls",
+    "issuer": "https://login.example/tenant/v2.0/",
+    "urls": [
+      "https://login.example/.well-known/oauth-authorization-server/tenant/v2.0",
+      "https://login.example/.well-known/openid-configuration/tenant/v2.0",
+      "https://login.example/tenant/v2.0/.well-known/openid-configuration"
+    ]
+  },
+  {
+    "name": "authorization server metadata URLs of a loopback issuer with a port",
+    "kind": "authServerMetadataUrls",
+    "issuer": "http://localhost:4301/api/auth",
+    "urls": [
+      "http://localhost:4301/.well-known/oauth-authorization-server/api/auth",
+      "http://localhost:4301/.well-known/openid-configuration/api/auth",
+      "http://localhost:4301/api/auth/.well-known/openid-configuration"
+    ]
+  },
+  {
+    "name": "authorization server metadata URLs of an issuer without a scheme",
+    "kind": "authServerMetadataUrls",
+    "issuer": "auth.example/realms/bank",
+    "urls": null
+  },
+  {
+    "name": "resource check: exact",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example",
+    "resource": "https://bank.example/portal.v1",
+    "matches": true
+  },
+  {
+    "name": "resource check: base with a trailing slash",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example/",
+    "resource": "https://bank.example/portal.v1",
+    "matches": true
+  },
+  {
+    "name": "resource check: base with a path",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example/agents/bank",
+    "resource": "https://bank.example/agents/bank/portal.v1",
+    "matches": true
+  },
+  {
+    "name": "resource check: resource with a trailing slash",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example",
+    "resource": "https://bank.example/portal.v1/",
+    "matches": false
+  },
+  {
+    "name": "resource check: another agent on the same origin",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example/agents/bank",
+    "resource": "https://bank.example/agents/other/portal.v1",
+    "matches": false
+  },
+  {
+    "name": "resource check: another host",
+    "kind": "resourceMatch",
+    "baseUrl": "https://impostor.example",
+    "resource": "https://bank.example/portal.v1",
+    "matches": false
+  },
+  {
+    "name": "resource check: another scheme",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example",
+    "resource": "http://bank.example/portal.v1",
+    "matches": false
+  },
+  {
+    "name": "resource check: host case differs",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example",
+    "resource": "https://Bank.example/portal.v1",
+    "matches": false
+  },
+  {
+    "name": "resource check: explicit default port",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example",
+    "resource": "https://bank.example:443/portal.v1",
+    "matches": false
+  },
+  {
+    "name": "resource check: with a query",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example",
+    "resource": "https://bank.example/portal.v1?x=1",
+    "matches": false
+  },
+  {
+    "name": "resource check: the base, not the protocol root",
+    "kind": "resourceMatch",
+    "baseUrl": "https://bank.example",
+    "resource": "https://bank.example",
+    "matches": false
+  },
+  {
+    "name": "flat card auth: not required",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": true
+  },
+  {
+    "name": "flat card auth: required",
+    "kind": "cardAuth",
+    "value": {
+      "required": true,
+      "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": true
+  },
+  {
+    "name": "flat card auth: http on localhost",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "http://localhost:4200/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": true
+  },
+  {
+    "name": "flat card auth: http on 127.0.0.1",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "http://127.0.0.1:4200/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": true
+  },
+  {
+    "name": "flat card auth: http on [::1]",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "http://[::1]:4200/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": true
+  },
+  {
+    "name": "flat card auth: an unknown field",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1",
+      "future": 1
+    },
+    "valid": true
+  },
+  {
+    "name": "flat card auth: required missing",
+    "kind": "cardAuth",
+    "value": {
+      "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: required not a boolean",
+    "kind": "cardAuth",
+    "value": {
+      "required": "true",
+      "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: resourceMetadata missing",
+    "kind": "cardAuth",
+    "value": {
+      "required": false
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: relative URL",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: http on a public host",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "http://bank.example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: http on a host that starts with localhost",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "http://localhost.evil.example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: another scheme",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "ftp://bank.example/prm"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: not an object",
+    "kind": "cardAuth",
+    "value": "https://bank.example",
+    "valid": false
+  },
+  {
+    "name": "flat card auth: user information in the URL",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://user:pass@bank.example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: https with a port",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://bank.example:8443/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": true
+  },
+  {
+    "name": "flat card auth: an uppercase scheme",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "HTTPS://bank.example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: http on an uppercase loopback name",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "http://LOCALHOST/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: http on a shortened loopback address",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "http://127.1/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: a port above 65535",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://bank.example:99999/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: a space in the host",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://bank example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: a line break in the path",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1\n"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: a double quote in the path",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://bank.example/.well-known/\"oauth-protected-resource"
+    },
+    "valid": true
+  },
+  {
+    "name": "flat card auth: no path",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://bank.example"
+    },
+    "valid": false
+  },
+  {
+    "name": "flat card auth: a query without a path",
+    "kind": "cardAuth",
+    "value": {
+      "required": false,
+      "resourceMetadata": "https://bank.example?x=1"
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: one oauth method",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "oauth",
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ]
+    },
+    "valid": true,
+    "methods": [
+      {
+        "type": "oauth",
+        "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+      }
+    ]
+  },
+  {
+    "name": "card auth methods: bearer only",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "bearer"
+        }
+      ]
+    },
+    "valid": true,
+    "methods": [
+      {
+        "type": "bearer"
+      }
+    ]
+  },
+  {
+    "name": "card auth methods: an API key with a page",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": false,
+      "methods": [
+        {
+          "type": "apiKey",
+          "header": "X-Api-Key",
+          "obtainUrl": "https://bank.example/keys"
+        }
+      ]
+    },
+    "valid": true,
+    "methods": [
+      {
+        "type": "apiKey",
+        "header": "X-Api-Key",
+        "obtainUrl": "https://bank.example/keys"
+      }
+    ]
+  },
+  {
+    "name": "card auth methods: an API key without a page",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "apiKey",
+          "header": "X-Api-Key"
+        }
+      ]
+    },
+    "valid": true,
+    "methods": [
+      {
+        "type": "apiKey",
+        "header": "X-Api-Key"
+      }
+    ]
+  },
+  {
+    "name": "card auth methods: three methods keep their order",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "bearer"
+        },
+        {
+          "type": "oauth",
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        },
+        {
+          "type": "apiKey",
+          "header": "X-Api-Key"
+        }
+      ]
+    },
+    "valid": true,
+    "methods": [
+      {
+        "type": "bearer"
+      },
+      {
+        "type": "oauth",
+        "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+      },
+      {
+        "type": "apiKey",
+        "header": "X-Api-Key"
+      }
+    ]
+  },
+  {
+    "name": "card auth methods: an unknown type is left out",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": false,
+      "methods": [
+        {
+          "type": "mtls",
+          "certificates": ["x"]
+        },
+        {
+          "type": "oauth",
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ]
+    },
+    "valid": true,
+    "methods": [
+      {
+        "type": "oauth",
+        "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+      }
+    ]
+  },
+  {
+    "name": "card auth methods: only unknown types",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": false,
+      "methods": [
+        {
+          "type": "cookie"
+        }
+      ]
+    },
+    "valid": true,
+    "methods": []
+  },
+  {
+    "name": "card auth methods: unknown members of a method are dropped",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": false,
+      "methods": [
+        {
+          "type": "bearer",
+          "realm": "x"
+        },
+        {
+          "type": "oauth",
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1",
+          "future": 1
+        }
+      ]
+    },
+    "valid": true,
+    "methods": [
+      {
+        "type": "bearer"
+      },
+      {
+        "type": "oauth",
+        "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+      }
+    ]
+  },
+  {
+    "name": "card auth methods: an unknown member of auth",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": false,
+      "methods": [
+        {
+          "type": "oauth",
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ],
+      "future": 1
+    },
+    "valid": true,
+    "methods": [
+      {
+        "type": "oauth",
+        "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+      }
+    ]
+  },
+  {
+    "name": "card auth methods: oauth on http localhost",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": false,
+      "methods": [
+        {
+          "type": "oauth",
+          "resourceMetadata": "http://localhost:4200/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ]
+    },
+    "valid": true,
+    "methods": [
+      {
+        "type": "oauth",
+        "resourceMetadata": "http://localhost:4200/.well-known/oauth-protected-resource/portal.v1"
+      }
+    ]
+  },
+  {
+    "name": "card auth methods: required missing",
+    "kind": "cardAuthMethods",
+    "value": {
+      "methods": [
+        {
+          "type": "oauth",
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: required not a boolean",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": "true",
+      "methods": [
+        {
+          "type": "oauth",
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: methods missing",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: methods empty",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": []
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: methods not an array",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": {
+        "type": "oauth",
+        "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: a method that is not an object",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": ["bearer"]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: a method without a type",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: a type that is not a string",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": 1
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: oauth without resourceMetadata",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "oauth"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: oauth on http on a public host",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "oauth",
+          "resourceMetadata": "http://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: oauth with a relative URL",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "oauth",
+          "resourceMetadata": "/.well-known/oauth-protected-resource/portal.v1"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: a malformed known method beside a good one",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "oauth",
+          "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+        },
+        {
+          "type": "apiKey"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: an API key without a header",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "apiKey",
+          "obtainUrl": "https://bank.example/keys"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: an API key header with a space",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "apiKey",
+          "header": "X Api Key"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: an API key header with a colon",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "apiKey",
+          "header": "X-Api-Key:"
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: an API key page that is not a string",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "methods": [
+        {
+          "type": "apiKey",
+          "header": "X-Api-Key",
+          "obtainUrl": 1
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: the old flat shape",
+    "kind": "cardAuthMethods",
+    "value": {
+      "required": true,
+      "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+    },
+    "valid": false
+  },
+  {
+    "name": "card auth methods: not an object",
+    "kind": "cardAuthMethods",
+    "value": [
+      {
+        "type": "oauth",
+        "resourceMetadata": "https://bank.example/.well-known/oauth-protected-resource/portal.v1"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "authorization request: one scope",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": "accounts:read"
+    },
+    "valid": true
+  },
+  {
+    "name": "authorization request: two scopes and a reason",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": "accounts:read payments:write",
+      "reason": "To send this payment."
+    },
+    "valid": true
+  },
+  {
+    "name": "authorization request: an unknown field is ignored",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": "accounts:read",
+      "url": "https://login.bank.example/"
+    },
+    "valid": true
+  },
+  {
+    "name": "authorization request: scope missing",
+    "kind": "authorizationRequest",
+    "value": {
+      "reason": "x"
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: empty scope",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": ""
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: leading space",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": " accounts:read"
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: two spaces",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": "accounts:read  payments:write"
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: trailing space",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": "accounts:read "
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: a tab",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": "accounts:read\tpayments:write"
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: a double quote in a scope token",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": "accounts\"read"
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: a backslash in a scope token",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": "accounts\\read"
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: scope not a string",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": 5
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: reason not a string",
+    "kind": "authorizationRequest",
+    "value": {
+      "scope": "accounts:read",
+      "reason": 42
+    },
+    "valid": false
+  },
+  {
+    "name": "authorization request: not an object",
+    "kind": "authorizationRequest",
+    "value": ["accounts:read"],
+    "valid": false
+  },
+  {
+    "name": "session ID: short",
+    "kind": "sessionId",
+    "value": "s1",
+    "valid": true
+  },
+  {
+    "name": "session ID: UUID",
+    "kind": "sessionId",
+    "value": "0192f3a4-7b1c-7def-8a12-3456789abcde",
+    "valid": true
+  },
+  {
+    "name": "session ID: every punctuation character allowed",
+    "kind": "sessionId",
+    "value": "a.b_c~d-e",
+    "valid": true
+  },
+  {
+    "name": "session ID: 128 characters",
+    "kind": "sessionId",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "valid": true
+  },
+  {
+    "name": "session ID: empty",
+    "kind": "sessionId",
+    "value": "",
+    "valid": false
+  },
+  {
+    "name": "session ID: 129 characters",
+    "kind": "sessionId",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "valid": false
+  },
+  {
+    "name": "session ID: starts with a hyphen",
+    "kind": "sessionId",
+    "value": "-x",
+    "valid": false
+  },
+  {
+    "name": "session ID: starts with a dot",
+    "kind": "sessionId",
+    "value": ".x",
+    "valid": false
+  },
+  {
+    "name": "session ID: dot segment",
+    "kind": "sessionId",
+    "value": "..",
+    "valid": false
+  },
+  {
+    "name": "session ID: starts with an underscore",
+    "kind": "sessionId",
+    "value": "_x",
+    "valid": false
+  },
+  {
+    "name": "session ID: percent-encoded",
+    "kind": "sessionId",
+    "value": "%30abc",
+    "valid": false
+  },
+  {
+    "name": "session ID: percent-encoded slash",
+    "kind": "sessionId",
+    "value": "a%2Fb",
+    "valid": false
+  },
+  {
+    "name": "session ID: slash",
+    "kind": "sessionId",
+    "value": "a/b",
+    "valid": false
+  },
+  {
+    "name": "session ID: space",
+    "kind": "sessionId",
+    "value": "a b",
+    "valid": false
+  },
+  {
+    "name": "session ID: non-ASCII",
+    "kind": "sessionId",
+    "value": "café",
+    "valid": false
+  }
+]

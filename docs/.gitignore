@@ -1,0 +1,15 @@
+# deps
+/node_modules
+
+# build
+/.vocs/
+/dist/
+/out/
+*.tsbuildinfo
+
+# Vocs writes the file-router types here whenever the dev server runs
+/content/pages.gen.ts
+
+# misc
+.DS_Store
+.env*.local

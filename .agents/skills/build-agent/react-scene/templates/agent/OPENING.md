@@ -1,0 +1,1 @@
+A person just opened a new conversation. Install the {{TITLE}} scene as SYSTEM.md describes, then send the opening state with update_scene (demo.state). Then greet them in the chat in one or two plain sentences, and say they can also just type.

@@ -1,0 +1,210 @@
+---
+title: Host a remote agent
+description: Run a Portal agent on your own server and sign people in to your service with OAuth.
+---
+
+The first four tutorials build `.axe` agents that run in a sandbox on an axe host such as `aex run` or Agency. Because [Portal](../protocols/portal/index.mdx) is plain HTTP and Server-Sent Events, you can also host an agent on your own server — beside your own database, APIs, and accounts — with no `agent.json`, no `.axe` file, and no virtual machine.
+
+In this tutorial you run a remote Portal server with OAuth sign-in ([`bank-auth`](https://github.com/5d-tech/agents/tree/main/bank-auth) in the agents repository), inspect how the server verifies tokens and asks for access mid-conversation, and expose it at a public HTTPS URL so any Portal client can connect to it.
+
+## Before you start
+
+You need:
+
+- **Git**, to clone the [agents repository](https://github.com/5d-tech/agents).
+- **Bun 1.3 or later**, to run the example directly.
+
+You do not need an Agency account or a model API key for this walkthrough. Leave `OPENROUTER_API_KEY` unset for the local walkthrough. You can [enable model answers](#see-token-usage-for-a-model-answer) once you have tried the OAuth flow.
+
+## Run the three roles locally
+
+`bank-auth` models a bank whose own assistant answers general questions for anyone, and acts on a customer's accounts once they sign in. It has three independent pieces:
+
+| Role | File | What it does |
+| --- | --- | --- |
+| Authorization server | `src/auth-server.ts` | Signs customers in, asks for consent, and issues JWT access tokens with `aud` set to the agent's `/portal.v1` root. Built with better-auth; it knows nothing about Portal. |
+| Remote Portal agent | `src/agent.ts`, `src/resource-guard.ts` | An SDK `AgentServer` behind a guard that publishes protected-resource metadata, verifies JWTs, and binds each session to one subject. |
+| Portal client (host) | `src/client.ts`, `src/host.ts`, `src/oauth-client.ts` | Reads the card, runs OAuth 2.1 + PKCE in the browser, attaches and refreshes tokens, and answers `authorization` requests. |
+
+Clone the agents repository and install its dependencies once:
+
+```sh
+git clone https://github.com/5d-tech/agents.git
+cd agents
+bun install
+cd bank-auth
+```
+
+Then start each role in its own terminal, from the same folder:
+
+```sh
+bun src/auth-server.ts   # http://localhost:4100
+bun src/agent.ts         # http://localhost:4200
+bun src/client.ts        # terminal client
+```
+
+The bank opens with a sign-in walkthrough. Type `Sign in` and approve access on the bank's page. Ask `Who am I?` to see the demo name again. Neither step uses a model or needs permission to read balances. Type `help` to see the steps again.
+
+To test additional permissions without a model key, try these three prompts in a fresh client terminal.
+
+```text
+> how long do wires take?
+I'm Example Bank's assistant. Wires usually arrive the same business day; ...
+
+> what's my balance?
+  [tool] list_accounts failed: not signed in (needs accounts:read)
+
+[agent asks to sign in] To look up your balances.
+  access requested: accounts:read
+Sign in? [Y/n] y
+
+Opening the bank's sign-in page: ...        (alice@example.com / alice-password)
+
+  [tool] list_accounts succeeded
+Here are your accounts, Alice:
+- Checking: $2340.12
+- Savings: $10000.00
+
+> send $40 to bob
+  [tool] send_payment failed: not signed in (needs accounts:read payments:write)
+
+[agent asks to sign in] To send $40.00 to bob from your account.
+  access requested: accounts:read payments:write
+Sign in? [Y/n] y
+  [tool] send_payment succeeded
+Done, Alice: sent $40.00 to bob. Checking now has $2300.12.
+```
+
+Here is what happened at each step:
+
+1. **Anonymous question.** No token is required to open a session (`endpoint.auth.required` is `false`), so a general question answers immediately.
+2. **First protected action.** The agent tries `list_accounts`, the bank's backend refuses without `accounts:read`, and the tool call fails visibly. The agent emits a `request` event of kind `authorization` naming the scope and reason. The client opens the bank's own sign-in and consent pages in your browser, exchanges the authorization code for a token bound to `http://localhost:4200/portal.v1`, and replies with a `respond` command carrying the new `Authorization: Bearer` header. The agent verifies the token, binds the session to Alice, and retries `list_accounts`.
+3. **Step-up authorization.** Alice is already signed in, but her token only grants `accounts:read`. Sending a payment fails with `not_authorized`, so the agent requests `accounts:read payments:write`. Once she consents, the payment completes; a second payment succeeds without asking again.
+
+To require sign-in before creating a session at all, restart the agent with `AUTH_REQUIRED=1 bun src/agent.ts`. The client then reads `endpoint.auth.required: true` from the card and signs in before the first prompt.
+
+## How the remote agent is wired
+
+Three small pieces turn any `@portal-protocol/core` server into an OAuth-protected remote agent.
+
+### 1. Advertise OAuth in `endpoint.auth`
+
+In `src/agent.ts`, pass `auth` to `createAgentServer` using the SDK's `protocolRoot` and `protectedResourceMetadataUrl` helpers:
+
+```ts
+import {
+  createAgentServer,
+  protectedResourceMetadataUrl,
+  protocolRoot,
+} from "@portal-protocol/core/v1";
+
+const resourceMetadata = protectedResourceMetadataUrl(protocolRoot(opts.origin));
+if (resourceMetadata === undefined) {
+  throw new Error(`not an absolute origin: ${opts.origin}`);
+}
+
+const server = createAgentServer({
+  name: "example-bank",
+  description: "Try external sign-in and see how Example Bank recognizes you in chat.",
+  openingPrompt: "help",
+  capabilities: ["scene.v1"],
+  auth: { required: opts.required ?? false, resourceMetadata },
+  runTurn,
+  runCustomTurn,
+});
+```
+
+`GET /portal.v1/` stays public so clients can read the card and find `resourceMetadata` on the OAuth method in `endpoint.auth.methods`. The SDK starts each fresh session with the `help` prompt. The agent handles it locally, so the greeting needs no sign-in and spends no model tokens.
+
+### 2. Guard routes and verify tokens
+
+`ResourceGuard` (`src/resource-guard.ts`) wraps `server.fetch` and handles the transport layer:
+
+- Serves the RFC 9728 document at the advertised metadata URL. Its `resource` is the full protocol root, including any path prefix such as `/agent`. It also lists `authorization_servers` and `scopes_supported`.
+- Verifies incoming `Authorization: Bearer` tokens against the authorization server's JWKS, checking the issuer, signature, expiry, and that `aud` matches that same protocol root.
+- Answers missing or invalid tokens with `401` and `WWW-Authenticate: Bearer … resource_metadata="…"`, formed with `bearerChallenge` from `@portal-protocol/core/v1` (and CORS headers exposing `WWW-Authenticate` for browser clients).
+- Binds each session to the first verified subject (`sub`) that uses it: another subject gets `404 session-not-found`, and an unauthenticated request to a bound session gets `401`.
+- Closes an open SSE stream when the access token that opened it expires, so the client refreshes and resubscribes from its `Last-Event-ID` cursor.
+
+### 3. Ask for sign-in mid-turn
+
+Inside `runTurn` (or `runCustomTurn` for a scene), the agent asks for a grant with `ctx.request("authorization", ...)`:
+
+```ts
+const answer = await ctx.request("authorization", {
+  scope: [...wanted].join(" "),
+  reason,
+});
+if (answer.decision !== "authorized") return undefined;
+```
+
+When the client sends `respond` with `decision: "authorized"`, that HTTP request carries the new `Authorization: Bearer` token. The guard has already verified the token and updated the session's principal before `ctx.request` resolves, so the next line of the turn can retry the backend call with the new scopes.
+
+The same helper also powers the bank's dashboard scene (`src/dashboard.ts`). Ask `open my dashboard` in a client that renders scenes, and click **Show balances**: the scene sends a `custom` command, the agent emits an `authorization` request, the client opens the bank's sign-in page in its own chrome (never inside the scene frame), and the agent sends the balances back to the scene.
+
+## See token usage for a model answer
+
+Set `OPENROUTER_API_KEY` on the agent process and restart it. Use a dedicated key with a spending limit. Ask `What car could I afford?` using fictional details only. The agent requests `accounts:read` if needed and runs `list_accounts`. It sends the question, demo account labels, balances and cash total to `upstage/solar-mini-4-5`.
+
+The terminal client prints the input and output token counts. In `src/model.ts`, the agent maps the model's `prompt_tokens` and `completion_tokens` to `inputTokens` and `outputTokens`. Returning `{ usage }` from `runTurn` puts these counts on Portal's `turnEnd` event.
+
+Each bank account gets two model requests across all sessions. The agent reserves each attempt in SQLite against the verified `sub` before calling the model, so concurrent requests and retries share the limit. The hosted bank persists the count across restarts. The three-process version keeps it in memory. The whole demo allows 1,000 model requests per UTC day because sign-up is open.
+
+Ask `What if I keep $2,000 in reserve?` for your second model answer. With read access, the agent refreshes the balances and includes the previous AI question and answer from this session. A third model request hits the limit. Sign-in, balance checks, the dashboard and `help` still work locally without spending tokens.
+
+You can also use a model turn to try `Send 10 bucks to Bob`. The model proposes a single `send_payment` call. The agent validates the details and asks you to confirm the amount and recipient in a Portal question. Only after you choose `yes` does the bank check the payment grant and attempt the debit. Declining leaves the balance unchanged. Confirmation and authorization use no additional model turns.
+
+## Host it at a public HTTPS URL
+
+Open the [hosted demo](https://bank.examples.agency) and select **Try it on Agency** to preview the bank in Agency. You can also connect the terminal client from the example folder.
+
+```sh
+bun src/client.ts https://bank.examples.agency
+```
+
+Use fictional details and a throwaway password. Everyone using the same demo login shares its balances and model allowance.
+
+To host your own copy, run `src/server.ts`. It serves the authorization server and the Portal agent on one origin. Keep the SQLite database under `.data/` on a persistent volume so accounts, registered clients and consents survive restarts. For Railway, see the deployment instructions in the [example's README](https://github.com/5d-tech/agents/blob/main/bank-auth/README.md). Set `OPENROUTER_API_KEY` on the server if you want model answers.
+
+Expose port `4300` over HTTPS with a tunnel such as ngrok, and pass the tunnel's exact HTTPS origin as `PUBLIC_URL`:
+
+```sh
+# Terminal 1: note the https://<name>.ngrok-free.dev URL
+ngrok http 4300
+
+# Terminal 2: start the hosted bank
+PUBLIC_URL=https://<name>.ngrok-free.dev bun src/server.ts
+```
+
+Set `PUBLIC_URL` to the public origin. The hosted bank serves the agent at `<PUBLIC_URL>`. Its resource identifier and JWT audience are both `<PUBLIC_URL>/portal.v1`. The client checks this full path when it reads the metadata.
+
+Verify the hosted instance with the included smoke check. It tests discovery, client ID metadata document registration, anonymous chat, sign-in, read access and session isolation. Add `--model` to test a payment, an AI answer and the two-turn limit.
+
+```sh
+bun src/smoke.ts https://<name>.ngrok-free.dev
+```
+
+Once the smoke check passes, point your Portal client at `https://<name>.ngrok-free.dev`. The bank serves these paths on the public origin.
+
+| Path | What it serves |
+| --- | --- |
+| `/` | Landing page listing the endpoints and demo accounts |
+| `/portal.v1/` | The Portal card, including `endpoint.auth` |
+| `/.well-known/oauth-protected-resource/portal.v1` | Protected-resource metadata (RFC 9728) |
+| `/.well-known/oauth-authorization-server/api/auth` | Authorization server metadata (RFC 8414) |
+| `/sign-in`, `/sign-up`, `/consent` | The service's browser sign-in and consent pages |
+
+## Adapting this for your own service
+
+To turn this pattern into a production remote agent for your own product:
+
+- **Bring your own authorization server.** Swap `src/auth-server.ts` for your existing OAuth 2.1 / OpenID Connect provider (or keep better-auth with your own database). Publish RFC 8414 or OpenID Connect discovery metadata, support PKCE (`S256`) and RFC 8707 `resource` indicators, and accept client ID metadata documents or dynamic registration if third-party clients will connect.
+- **Connect your backend.** Replace the simulated bank in `src/agent.ts` with your internal APIs. Authorize every action from the verified token's `sub` and `scopes`, never from text in the conversation log or a model response.
+- **Persist sessions if you scale out.** `bank-auth` keeps Portal sessions and subject bindings in memory. Store both alongside your service's data if you run multiple server instances or want sessions to survive restarts.
+
+## Next
+
+- [Portal authentication](../protocols/portal/authentication.mdx) summarizes the discovery, registration, token, and session-binding rules.
+- [Sign in during a turn](../protocols/portal/sequences.mdx#sign-in-during-a-turn) shows the full message sequence between client, agent, and authorization server.
+- [@portal-protocol/core](../sdks/portal-protocol.mdx) covers the TypeScript server and client SDK.
+- [Authentication](../protocols/portal/specification/Portal.mdx#authentication) in the Portal specification is the normative reference.

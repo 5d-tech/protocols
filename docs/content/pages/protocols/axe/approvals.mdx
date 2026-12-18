@@ -1,0 +1,66 @@
+---
+title: Approvals
+description: Follow a runtime call from a permission request through approval and execution.
+---
+
+An axe agent can ask for capabilities. The owner decides what the run can use and may also need to decide whether a particular action may proceed. The host records and enforces those decisions.
+
+| Decision | Who makes it | Where the agent learns about it |
+| --- | --- | --- |
+| Manifest request | The agent author | The `runtime` block in `agent.json` |
+| Grant for this run | The owner, subject to host policy | Runtime tool and resource listings and `pic://info/v3` |
+| In-run request for a capability | The owner on the host | A requestable entry can return `input_required` when called |
+| Approval for a particular call | The owner on the host | A gated call returns `input_required` and `requestState` |
+
+A host may mark some entries as requestable. A run without a person available to decide cannot rely on these entries. The host may limit how many approvals can wait at once.
+
+## Follow a gated call
+
+RT uses an MCP multi-round-trip request. The initial `tools/call` or `resources/read` replies with `input_required` and an opaque `requestState`. The action has not executed. The owner makes the decision in the host's control plane.
+
+```mermaid
+sequenceDiagram
+    participant A as Harness
+    participant H as Runtime host
+    participant O as Owner
+    A->>H: Original tools/call or resources/read
+    H-->>A: input_required with requestState
+    H->>O: Present approval
+    O-->>H: Record decision
+    A->>H: Retry original request with the same requestState
+    Note over H: Validate scope and recheck current grants
+    alt Approved and still authorized
+        H->>H: Run the stored request
+        H-->>A: Return the outcome
+    else Denied or authorization no longer valid
+        H-->>A: Return an in-band error
+    end
+```
+
+Park the call and retain its name, arguments, and state. Retry the original request with that state at a paced interval, or promptly after a host notification. Keep one retry in flight for each state so a timer and a host notification cannot race each other. A host may tell the harness to check again, but it doesn't have to, so the harness needs its own paced retry.
+
+What a retry returns depends on the state of the approval:
+
+- **Pending.** The same `input_required`. Keep waiting, subject to the harness's deadline.
+- **Approved and still authorized.** The host runs the stored request at most once and returns the outcome.
+- **Denied, expired, already consumed, or invalid.** An in-band failure. Close the wait. The protocol does not expose which invalid-state case occurred.
+- **Grant revoked or lapsed before redemption.** The host rechecks authority and blocks execution.
+- **Connector needs reauthorization.** Surface the need to reconnect the service. Treat it as a distinct outcome from an owner decision.
+
+The state correlates a retry to a host record. The host binds approval to the call's origin, tool definition and arguments. A retry can redeem only the stored request, and the agent never supplies the owner's decision. See “Approvals (MRTR)” and “Requestable grants” in the bundled [Runtime MCP specification](./specification/RuntimeMCP.mdx).
+
+## Surface the wait in Portal
+
+For a harness serving Portal, open a `blocked` event with `kind: "approval"` and pair it with the relevant call. Use the runtime's approval ID and copy its display card unchanged when provided. Whoever resolves the block, usually the host, should then send the Portal command `recheck` with the block's ID, which wakes the retry early. Keep retrying at a slow pace as well, in case no `recheck` comes. Close the block with `unblocked` after a final outcome. The waiting turn can end while the block stays open.
+
+After a restart, reconstruct open blocks from the durable log and either recheck or close them. A client can display an agent-provided card as pending. Before offering an approval action, it needs the host to vouch for the details.
+
+An ordinary in-conversation question uses `request` and `respond`. The host's decision follows the [external-wait sequence](../portal/sequences.mdx#wait-for-a-host-approval).
+
+## Examples and host policy
+
+- **Connector calls.** A connection or specific tool call can require approval. If the connection has lapsed, surface the reconnect action.
+- **Web fetch.** A first fetch can combine the grant and a rule for the target host in one approval.
+- **Payments.** An approval can carry the payment facts as well as a missing grant. Read the approval scope shown by the host.
+
+A requestable grant can be allowed for the run and its resumes. Hosts can offer other durations, for example one call or a time limit. The approval lists the actual choices. A permission can change while the run is active, so discard stale tool listings and handle revocation. Headless runs only hold their launch grants. See the [Agency implementation notes](../../agency/implementation-notes.mdx) for one implementation. Start with the [permission tutorial](../../tutorials/permissions.mdx), then use the runtime helpers in [@5d-tech/agent-core](../../sdks/agent-core.mdx).

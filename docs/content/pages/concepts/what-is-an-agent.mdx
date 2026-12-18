@@ -1,0 +1,99 @@
+---
+title: What is an agent?
+description: The parts of an agent, and which of them the platform supplies.
+---
+
+An agent is a program that uses a model to decide what to do.
+
+When you talk to an agent, you are not talking to a model directly. You are talking to a program, and the program talks to the model. That program is called the **harness**.
+
+## The three parts
+
+**The model** is a service that takes input and gives output back, mostly text today. The output is either a reply or a request to use a tool. It remembers nothing between calls, and it runs nothing: it can only ask.
+
+**The harness** is your program. It takes the input, chooses what the model sees, runs the tools the model asks for, keeps the conversation, and sends the output. It has no judgment of its own. It follows the rules you write, and asks the model when a decision needs judgment.
+
+**Capabilities** are what the harness is able to do: search the web, remember something across conversations, call a service, show an interface. They do nothing by themselves. A capability becomes a **tool** when the harness offers it to the model.
+
+## The loop
+
+The harness runs a loop. The model is one step inside it.
+
+```mermaid
+sequenceDiagram
+    participant P as Person or event
+    participant H as Harness
+    participant M as Model
+    participant C as Capabilities
+    P->>H: Input
+    H->>M: Instructions, conversation, tools
+    M-->>H: Tool request
+    H->>C: Run the tool
+    C-->>H: Result
+    H->>M: Conversation with the result
+    M-->>H: Reply
+    H-->>P: Output
+```
+
+1. **Input arrives.** A message from a person, an action in a scene, a webhook, or a schedule.
+2. **The harness decides who answers.** Some input it handles itself with ordinary code, such as a button that adds one to a count. That input never reaches the model, and the loop ends here with the output. Everything else goes to the model.
+3. **The harness builds what the model sees:** the instructions, the conversation so far, and the tools on offer.
+4. **The model answers** with a reply or a tool request.
+5. **On a tool request,** the harness runs the tool, adds the result to the conversation, and goes back to step 4.
+6. **On a reply,** the harness sends it out. The turn is over.
+
+The model keeps nothing, so the harness sends the whole conversation every time. That is different from the memory capability, which lets an agent remember things from one conversation to the next.
+
+## A whole agent
+
+This is the core of the agent that `aex init` creates, with the imports and one helper left out. All of it is harness, and it calls the model once.
+
+```ts
+const SYSTEM = "You are a helpful assistant. Answer briefly.";
+
+export const agent = createAgentServer({
+  name: "my-agent",
+  runTurn: async (ctx) => {
+    // The harness chooses what the model sees.
+    const messages = [
+      { role: "system", content: SYSTEM },
+      // The earlier turns, rebuilt from the session's event log.
+      ...conversationSoFar(ctx),
+      { role: "user", content: contentText(ctx.prompt) },
+    ];
+
+    // The one call to the model.
+    const body = await postChatCompletion(model, { messages });
+
+    // The harness sends the output.
+    const message = ctx.message();
+    message.text(firstChoice(body).message.content);
+    message.end();
+  },
+});
+```
+
+It offers the model no tools, so each turn is one trip through the loop. The tutorials add the rest, one part at a time:
+
+1. [Create your first agent](../tutorials/first-agent.mdx) and get a reply.
+2. [Make it smart](../tutorials/model.mdx) and shape what the model knows.
+3. [Let it do things](../tutorials/permissions.mdx) with a permission and a tool.
+4. [Give it a world](../tutorials/scene.mdx): a scene, so it has its own interface.
+
+## What the platform gives you
+
+You write the harness. A host runs it and connects it to [Personal Intelligence and Context (PIC)](./pic.mdx) for inference and runtime services. This list is what Agency supplies as a host. Another host can supply more or less.
+
+- **For the model,** you write the instructions and choose which model to use. The platform supplies the [model broker](../protocols/axe/runtime.mdx#model-broker): models by name, with no API keys in your agent.
+- **For the harness,** you write the program, in any language and any shape. The platform supplies a sandbox that runs it, and [Portal](../protocols/portal/index.mdx), the protocol that connects it to clients. While you develop, `aex` runs the same sandbox on your machine. The [SDKs](../sdks/index.mdx) handle sessions, the event log and reconnects, so your code is mostly the loop.
+- **For capabilities,** you list what your agent asks for in its manifest, `agent.json`. Agency supplies the runtime tools: memory, web search, the person's connectors, payments and scheduling. The agent's owner, the person who runs it, approves each one before the agent can use it ([Approvals](../protocols/axe/approvals.mdx)).
+
+Portal carries every kind of input and output between a client and your harness: messages, files, scenes, webhooks and schedules.
+
+See [What an agent can do](../agency/capabilities.mdx) for the full list. The rules behind all of this are in the [Portal](../protocols/portal/specification/Portal.mdx) and [axe](../protocols/axe/specification/README.mdx) specifications.
+
+## Why the split matters
+
+Because the harness is your program, an agent doesn't have to be a chat. The harness can keep its own state, answer a click without calling the model, and ship its own interface.
+
+That interface is a [scene](./scenes.mdx), a more expressive medium than a conversation. In a conversation, the person writes and the model answers. In a scene, both of them act in the interface itself, so the agent can take any shape.

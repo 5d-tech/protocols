@@ -1,0 +1,3401 @@
+[
+  {
+    "name": "the block shape preserves a PIC profile",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "pic/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "pic/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "the smallest block card",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "a"
+      },
+      "endpoint": {
+        "sessions": {
+          "hydration": "none"
+        }
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "a"
+      },
+      "endpoint": {
+        "sessions": {
+          "hydration": "none"
+        }
+      }
+    }
+  },
+  {
+    "name": "the deprecated root's protocol name",
+    "kind": "card",
+    "value": {
+      "protocol": "agentrpc.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "agentrpc.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "the flat shape alone",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "name": "coder",
+      "description": "Pairs on code.",
+      "capabilities": ["scene.v1", "blocks"],
+      "hydration": "events",
+      "timeOrderedIds": true,
+      "cutSeeds": true,
+      "files": {
+        "maxFileBytes": 1048576,
+        "maxTotalBytes": 10485760
+      },
+      "auth": {
+        "required": false,
+        "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+      },
+      "securitySchemes": {
+        "bearer": {
+          "type": "http",
+          "scheme": "bearer"
+        }
+      },
+      "otherInterfaces": [
+        {
+          "protocol": "a2a",
+          "version": "0.3",
+          "url": "https://example.com/a2a/"
+        }
+      ],
+      "bundle": {
+        "url": "https://example.com/agents/coder/bundle",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sizeBytes": 2048,
+        "version": "1.4.0"
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "description": "Pairs on code.",
+        "features": ["scene.v1", "blocks"]
+      },
+      "endpoint": {
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            }
+          ]
+        }
+      },
+      "links": {
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "the smallest flat card",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "name": "a",
+      "hydration": "events"
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "a"
+      },
+      "endpoint": {
+        "sessions": {
+          "hydration": "events"
+        }
+      }
+    }
+  },
+  {
+    "name": "both shapes: the blocks are read",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      },
+      "name": "coder",
+      "description": "Pairs on code.",
+      "capabilities": ["scene.v1", "blocks"],
+      "hydration": "events",
+      "timeOrderedIds": true,
+      "cutSeeds": true,
+      "files": {
+        "maxFileBytes": 1048576,
+        "maxTotalBytes": 10485760
+      },
+      "auth": {
+        "required": false,
+        "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+      },
+      "securitySchemes": {
+        "bearer": {
+          "type": "http",
+          "scheme": "bearer"
+        }
+      },
+      "otherInterfaces": [
+        {
+          "protocol": "a2a",
+          "version": "0.3",
+          "url": "https://example.com/a2a/"
+        }
+      ],
+      "bundle": {
+        "url": "https://example.com/agents/coder/bundle",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sizeBytes": 2048,
+        "version": "1.4.0"
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "both shapes that disagree: the blocks win",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      },
+      "name": "other",
+      "description": "Pairs on code.",
+      "capabilities": ["steering"],
+      "hydration": "none",
+      "timeOrderedIds": true,
+      "cutSeeds": true,
+      "files": {
+        "maxFileBytes": 1048576,
+        "maxTotalBytes": 10485760
+      },
+      "auth": {
+        "required": true,
+        "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+      },
+      "securitySchemes": {
+        "bearer": {
+          "type": "http",
+          "scheme": "bearer"
+        }
+      },
+      "otherInterfaces": [],
+      "bundle": {
+        "url": "https://example.com/agents/coder/bundle",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sizeBytes": 2048,
+        "version": "1.4.0"
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a block makes the flat members it replaces ignored, even malformed ones",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      },
+      "name": 1,
+      "description": 2,
+      "capabilities": "x",
+      "hydration": "sometimes",
+      "timeOrderedIds": "yes",
+      "files": {
+        "maxFileBytes": 0
+      },
+      "auth": {
+        "required": "no"
+      },
+      "otherInterfaces": 5,
+      "bundle": {
+        "url": 1
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "mixed: an agent block with flat endpoint members",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "hydration": "none",
+      "files": {
+        "maxFileBytes": 10,
+        "maxTotalBytes": 20
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "sessions": {
+          "hydration": "none"
+        },
+        "files": {
+          "maxFileBytes": 10
+        }
+      }
+    }
+  },
+  {
+    "name": "mixed: an endpoint block with flat agent members",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "name": "coder",
+      "capabilities": ["toolEvents", "scene.v1"],
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "features": ["toolEvents", "scene.v1"]
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "mixed: links replaces the flat pointers",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src"
+      },
+      "bundle": {
+        "url": "https://old.example/bundle"
+      },
+      "otherInterfaces": [
+        {
+          "protocol": "a2a",
+          "url": "https://old.example/a2a"
+        }
+      ]
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src"
+      }
+    }
+  },
+  {
+    "name": "an empty links object",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {}
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "unknown members are dropped at every level",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        },
+        "future": 1
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true,
+          "future": 1
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        },
+        "future": 1
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ],
+        "future": 1
+      },
+      "future": 1
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "hint values are read like any other feature",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["steering", "scene.v1"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["steering", "scene.v1"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a malformed requires is dropped",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "connectors": []
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"]
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a requires with an empty profile is dropped",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": ""
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"]
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "files with no largest file",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {},
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {},
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a flat bundle's version is not kept",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "name": "a",
+      "hydration": "events",
+      "bundle": {
+        "url": "https://example.com/b",
+        "version": "1"
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "a"
+      },
+      "endpoint": {
+        "sessions": {
+          "hydration": "events"
+        }
+      },
+      "links": {
+        "bundle": {
+          "url": "https://example.com/b"
+        }
+      }
+    }
+  },
+  {
+    "name": "a version in links.bundle is an unknown member: dropped, whatever its value",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "a"
+      },
+      "endpoint": {
+        "sessions": {
+          "hydration": "events"
+        }
+      },
+      "links": {
+        "bundle": {
+          "url": "https://example.com/b",
+          "version": 42
+        }
+      }
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "a"
+      },
+      "endpoint": {
+        "sessions": {
+          "hydration": "events"
+        }
+      },
+      "links": {
+        "bundle": {
+          "url": "https://example.com/b"
+        }
+      }
+    }
+  },
+  {
+    "name": "flat securitySchemes are not read",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "name": "a",
+      "hydration": "events",
+      "securitySchemes": "anything"
+    },
+    "valid": true,
+    "read": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "a"
+      },
+      "endpoint": {
+        "sessions": {
+          "hydration": "events"
+        }
+      }
+    }
+  },
+  {
+    "name": "not an object",
+    "kind": "card",
+    "value": [
+      {
+        "protocol": "portal.v1",
+        "agent": {
+          "name": "coder",
+          "displayName": "Coder",
+          "description": "Pairs on code.",
+          "version": "1.4.0",
+          "features": ["scene.v1", "blocks"],
+          "requires": {
+            "profile": "agrt/v1",
+            "connectors": [
+              {
+                "key": "linear",
+                "url": "https://mcp.linear.app/mcp",
+                "required": true
+              }
+            ],
+            "grants": ["memory:owned"]
+          }
+        },
+        "endpoint": {
+          "identifier": "urn:air:example.com:coder",
+          "publisher": {
+            "name": "Example",
+            "url": "https://example.com"
+          },
+          "sessions": {
+            "hydration": "events",
+            "timeOrderedIds": true,
+            "cutSeeds": true
+          },
+          "files": {
+            "maxFileBytes": 1048576
+          },
+          "auth": {
+            "required": false,
+            "methods": [
+              {
+                "type": "oauth",
+                "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+              },
+              {
+                "type": "bearer"
+              }
+            ]
+          }
+        },
+        "links": {
+          "repo": "https://example.com/src/coder",
+          "documentation": "https://example.com/docs/coder",
+          "icon": "https://example.com/agents/coder/portal.v1/icon",
+          "bundle": {
+            "url": "https://example.com/agents/coder/bundle",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sizeBytes": 2048
+          },
+          "otherInterfaces": [
+            {
+              "protocol": "a2a",
+              "version": "0.3",
+              "url": "https://example.com/a2a/"
+            }
+          ]
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "no protocol",
+    "kind": "card",
+    "value": {
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "another protocol",
+    "kind": "card",
+    "value": {
+      "protocol": "a2a",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "an agent block that is not an object",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": "coder",
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "an agent block without a name",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "displayName": "Coder"
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a name that is not a string",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": 1
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "features that are not strings",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": [1],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "features that are not an array",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": "scene.v1",
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a displayName that is not a string",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": true,
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "an endpoint block without sessions",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "an unknown hydration mode",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "sometimes"
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "timeOrderedIds that is not a boolean",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": "true"
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a largest file of zero",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 0
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a publisher without a url",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "an identifier that is not a string",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": 7,
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a malformed auth",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": true,
+          "methods": []
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "the old flat auth inside the endpoint block",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": true,
+          "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a repo that is not a string",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": 1,
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a bundle with a negative size",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/b",
+          "sizeBytes": -1
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a",
+            "version": "0.3",
+            "url": "https://example.com/a2a/"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "an other interface without a url",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      },
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      },
+      "links": {
+        "repo": "https://example.com/src/coder",
+        "documentation": "https://example.com/docs/coder",
+        "icon": "https://example.com/agents/coder/portal.v1/icon",
+        "bundle": {
+          "url": "https://example.com/agents/coder/bundle",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 2048
+        },
+        "otherInterfaces": [
+          {
+            "protocol": "a2a"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "no agent block and no flat name",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "endpoint": {
+        "identifier": "urn:air:example.com:coder",
+        "publisher": {
+          "name": "Example",
+          "url": "https://example.com"
+        },
+        "sessions": {
+          "hydration": "events",
+          "timeOrderedIds": true,
+          "cutSeeds": true
+        },
+        "files": {
+          "maxFileBytes": 1048576
+        },
+        "auth": {
+          "required": false,
+          "methods": [
+            {
+              "type": "oauth",
+              "resourceMetadata": "https://example.com/.well-known/oauth-protected-resource/agents/coder/portal.v1"
+            },
+            {
+              "type": "bearer"
+            }
+          ]
+        }
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "no endpoint block and no flat hydration",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "agent": {
+        "name": "coder",
+        "displayName": "Coder",
+        "description": "Pairs on code.",
+        "version": "1.4.0",
+        "features": ["scene.v1", "blocks"],
+        "requires": {
+          "profile": "agrt/v1",
+          "connectors": [
+            {
+              "key": "linear",
+              "url": "https://mcp.linear.app/mcp",
+              "required": true
+            }
+          ],
+          "grants": ["memory:owned"]
+        }
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "flat files without the quota",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "name": "a",
+      "hydration": "events",
+      "files": {
+        "maxFileBytes": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a flat auth over http on a public host",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "name": "a",
+      "hydration": "events",
+      "auth": {
+        "required": false,
+        "resourceMetadata": "http://example.com/prm"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a flat bundle with a malformed size",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "name": "a",
+      "hydration": "events",
+      "bundle": {
+        "url": "https://example.com/b",
+        "sizeBytes": "2"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "a flat bundle with a version that is not a string",
+    "kind": "card",
+    "value": {
+      "protocol": "portal.v1",
+      "name": "a",
+      "hydration": "events",
+      "bundle": {
+        "url": "https://example.com/b",
+        "version": 42
+      }
+    },
+    "valid": false
+  }
+]

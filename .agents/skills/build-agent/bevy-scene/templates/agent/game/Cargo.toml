@@ -1,0 +1,38 @@
+[package]
+name = "game"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# Trimmed to keep the wasm small: 3D on WebGL2, no gltf, audio, gamepad
+# or Bevy UI (the HUD is HTML). Add a feature only when you need it, then
+# rebuild and check the scene size (references/build.md, step 6).
+bevy = { version = "0.20", default-features = false, features = [
+    "std",
+    "async_executor",
+    "bevy_asset",
+    "bevy_window",
+    "bevy_winit",
+    "bevy_render",
+    "bevy_core_pipeline",
+    "bevy_pbr",
+    "bevy_light",
+    "bevy_camera",
+    "bevy_mesh",
+    "bevy_color",
+    "bevy_shader",
+    "bevy_material",
+    "webgl2",
+] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# Already in the tree through Bevy. MUST equal `wasm-bindgen --version`.
+wasm-bindgen = "=0.2.129"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

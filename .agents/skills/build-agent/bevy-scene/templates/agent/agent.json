@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "name": "{{NAME}}",
+  "displayName": "{{TITLE}}",
+  "version": "0.1.0",
+  "about": {
+    "summary": "TODO: one sentence, under 140 characters, that says what the person gets.",
+    "description": "TODO: two short paragraphs for the agent's page."
+  },
+  "files": [
+    "SOUL.md",
+    "SYSTEM.md",
+    "OPENING.md",
+    "icon.png",
+    "dist/**",
+    ".agents/**",
+    "scene/dist/**"
+  ],
+  "runtime": {
+    "memory": [],
+    "mcp": {},
+    "web": [],
+    "userSummary": [],
+    "model": {
+      "capabilities": ["tool_use"]
+    }
+  },
+  "entrypoint": "bun dist/agent.js",
+  "env": {
+    "requires": ["bun"]
+  },
+  "meta": {
+    "harness": "pi",
+    "tags": ["game"]
+  }
+}

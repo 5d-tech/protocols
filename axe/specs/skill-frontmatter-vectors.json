@@ -1,0 +1,182 @@
+[
+  {
+    "name": "quotes are stripped",
+    "input": "---\nname: 'example'\ndescription: \"Does things\"\n---\nBody text.\n",
+    "expected": {
+      "name": "example",
+      "description": "Does things",
+      "internal": false,
+      "body": "Body text.\n"
+    }
+  },
+  {
+    "name": "a colon inside a plain value is text",
+    "input": "---\nname: triage\ndescription: Use when: the user asks for triage\n---\n",
+    "expected": {
+      "name": "triage",
+      "description": "Use when: the user asks for triage",
+      "internal": false,
+      "body": ""
+    }
+  },
+  {
+    "name": "a plain value keeps only its first line",
+    "input": "---\nname: split\ndescription: First line\n  continued here\n---\n",
+    "expected": {
+      "name": "split",
+      "description": "First line",
+      "internal": false,
+      "body": ""
+    }
+  },
+  {
+    "name": "a stripped folded scalar joins lines",
+    "input": "---\nname: folded\ndescription: >-\n  A useful\n  example.\n---\nRun it.\n",
+    "expected": {
+      "name": "folded",
+      "description": "A useful example.",
+      "internal": false,
+      "body": "Run it.\n"
+    }
+  },
+  {
+    "name": "a clipped folded scalar keeps a blank line as a newline",
+    "input": "---\nname: folded\ndescription: >\n  First part\n\n  second part\n---\n",
+    "expected": {
+      "name": "folded",
+      "description": "First part\nsecond part\n",
+      "internal": false,
+      "body": ""
+    }
+  },
+  {
+    "name": "a literal scalar keeps newlines",
+    "input": "---\nname: literal\ndescription: |\n  Line one\n  Line two\n---\n",
+    "expected": {
+      "name": "literal",
+      "description": "Line one\nLine two\n",
+      "internal": false,
+      "body": ""
+    }
+  },
+  {
+    "name": "a block scalar ends at the next column-0 key",
+    "input": "---\ndescription: |-\n  Text with\n  foo: bar inside\nname: after\n---\n",
+    "expected": {
+      "name": "after",
+      "description": "Text with\nfoo: bar inside",
+      "internal": false,
+      "body": ""
+    }
+  },
+  {
+    "name": "internal under metadata marks a helper",
+    "input": "---\nname: helper\ndescription: Internal\nmetadata:\n  internal: true\n---\n",
+    "expected": {
+      "name": "helper",
+      "description": "Internal",
+      "internal": true,
+      "body": ""
+    }
+  },
+  {
+    "name": "a quoted internal value counts",
+    "input": "---\nname: helper\ndescription: Internal\nmetadata:\n  internal: 'true'\n---\n",
+    "expected": {
+      "name": "helper",
+      "description": "Internal",
+      "internal": true,
+      "body": ""
+    }
+  },
+  {
+    "name": "internal nested deeper sets nothing",
+    "input": "---\nname: deep\ndescription: Deep\nmetadata:\n  options:\n    internal: true\n---\n",
+    "expected": {
+      "name": "deep",
+      "description": "Deep",
+      "internal": false,
+      "body": ""
+    }
+  },
+  {
+    "name": "a flow mapping sets nothing",
+    "input": "---\nname: flow\ndescription: Flow\nmetadata: { internal: true }\n---\n",
+    "expected": {
+      "name": "flow",
+      "description": "Flow",
+      "internal": false,
+      "body": ""
+    }
+  },
+  {
+    "name": "a column-0 internal key sets nothing",
+    "input": "---\nname: top\ndescription: Top\ninternal: true\n---\n",
+    "expected": {
+      "name": "top",
+      "description": "Top",
+      "internal": false,
+      "body": ""
+    }
+  },
+  {
+    "name": "a bare metadata key ends at the next column-0 key",
+    "input": "---\nmetadata:\nname: bare\ndescription: Bare\n---\n",
+    "expected": {
+      "name": "bare",
+      "description": "Bare",
+      "internal": false,
+      "body": ""
+    }
+  },
+  {
+    "name": "trailing spaces after the opening marker are accepted",
+    "input": "---  \nname: spaced\ndescription: Spaced\n---\nBody\n",
+    "expected": {
+      "name": "spaced",
+      "description": "Spaced",
+      "internal": false,
+      "body": "Body\n"
+    }
+  },
+  {
+    "name": "CRLF line endings are normalized",
+    "input": "---\r\nname: crlf\r\ndescription: Windows\r\n---\r\nBody\r\n",
+    "expected": {
+      "name": "crlf",
+      "description": "Windows",
+      "internal": false,
+      "body": "Body\n"
+    }
+  },
+  {
+    "name": "no frontmatter leaves the whole text as body",
+    "input": "# Title\n\nJust a body.\n",
+    "expected": {
+      "name": null,
+      "description": null,
+      "internal": false,
+      "body": "# Title\n\nJust a body.\n"
+    }
+  },
+  {
+    "name": "an unclosed block is not frontmatter",
+    "input": "---\nname: open\ndescription: Never closed\n",
+    "expected": {
+      "name": null,
+      "description": null,
+      "internal": false,
+      "body": "---\nname: open\ndescription: Never closed\n"
+    }
+  },
+  {
+    "name": "unknown keys are ignored",
+    "input": "---\nname: extra\nlicense: MIT\nallowed-tools: Read\ndescription: Extra keys\n---\n",
+    "expected": {
+      "name": "extra",
+      "description": "Extra keys",
+      "internal": false,
+      "body": ""
+    }
+  }
+]

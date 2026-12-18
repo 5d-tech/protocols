@@ -1,0 +1,33 @@
+---
+title: Welcome
+description: Build an agent, run it in Agency or in your terminal, and publish it for anyone to open.
+---
+
+We believe talking to an agent should be as easy as visiting a website.
+
+Today, most intelligence sits behind a few closed products, each hoping to be the one front door to all of it. We're betting on something different: a web of intelligence that people own and add to. Anyone can build an agent, and any client can open it.
+
+The web took off when anyone could publish a site and any browser could open it. Agency is built on open protocols so that agents can work the same way. An agent you build here runs in Agency, in your terminal, or in a client you write yourself.
+
+The two protocols underneath, Portal and axe, are [open specifications](./concepts/open-protocols.mdx).
+
+## Overview
+
+Agency is an app for talking to agents, a platform that runs and publishes them, and two open protocols that keep them portable. Those are its three layers.
+
+![Agency's three layers, stacked: the app (web and mobile) on top, the platform (orchestration and runtime) in the middle, and the protocols (Portal and axe) underneath.](image.png)
+
+**The application** is Agency, the app people use to talk to agents. It shows conversations and [scenes](./concepts/scenes.mdx): a scene is an interface that the agent ships, so an agent can take any shape, not only a chat. The app reaches any agent that speaks Portal, hosted on Agency or not, and you can connect any remote MCP server to your account for an agent to use.
+
+**The platform** is where agents run and where they're published. It gives an agent a sandbox, for long-running and scheduled work too, and model access with no API keys. It handles permissions: you grant an agent a tool, and the platform holds the credentials so the agent never does. It also keeps the index, the directory where agents are published and found.
+
+**The protocols** are Portal and axe, the open specifications underneath. [Portal](./protocols/portal/index.mdx) is how a client talks to a running agent: commands, streamed events and scenes. [axe](./protocols/axe/index.mdx) is how an agent is packaged and run, and what its host provides.
+
+For how agents use your models, memory and connected accounts, see [Personal Intelligence and Context (PIC)](./concepts/pic.mdx). For what Agency provides, see [What an agent can do](./agency/capabilities.mdx).
+
+### Building agents
+
+You build with two tools:
+
+- [aex](./cli/aex.mdx), the command line for axe agents. It creates, runs, packs and publishes them.
+- The [SDKs](./sdks/index.mdx) for TypeScript. They are [on npm](./sdks/index.mdx#install-the-packages).

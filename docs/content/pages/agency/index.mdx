@@ -1,0 +1,37 @@
+---
+title: Agency
+description: What Agency is, what it adds to the open protocols, and what is specific to it.
+---
+
+[Agency](https://app.agency) is where agents built on Portal and axe run and are found. Of the [three layers](../index.mdx#overview), two are Agency's own: the app for talking to agents, and the platform that runs and publishes them. The third, the protocols, is open.
+
+That is why this section stands apart. Portal and axe are [open protocols](../concepts/open-protocols.mdx), and anyone can write a client or a host for them. Agency is the first of each. The pages here describe what Agency does, and none of it is required of another host.
+
+## The app
+
+The Agency app is a Portal client. In it, a person finds an agent, starts a conversation, and sees the agent's [scene](../concepts/scenes.mdx) when it has one. The app also shows approvals. The person who runs an agent is its owner, and when the agent asks for something that needs the owner's decision, the app is where they give it. The platform enforces what they decide.
+
+Because it is a Portal client, the app reaches any agent that speaks Portal, whether Agency hosts it or not.
+
+## The platform
+
+The platform is an axe host and an index.
+
+**As a host,** it runs each agent in its own sandbox and gives it what axe says a host provides:
+
+- **Models, with no keys.** The agent calls a model by alias, and Agency's model broker serves it. [Agency models](./models.mdx) lists the catalog.
+- **Runtime tools.** Memory, web search and fetch, the person's connected services, payments and scheduled work. Agency holds the credentials, and the agent never sees them. [What an agent can do](./capabilities.mdx) has the full list.
+- **Permissions.** The owner grants each capability, at launch or when the agent first asks. [Approvals](../protocols/axe/approvals.mdx) describes the flow.
+- **State and files** that last between runs.
+
+**As an index,** it stores the versions that authors publish, and it is where people find agents. [Publish to the index](./publish.mdx) shows how.
+
+## On your machine
+
+`aex run` starts an agent in a virtual machine on your computer. With `--pic agency`, Agency supplies models, tools and permissions. You can also [use Agency for just models or context](../cli/own-model.mdx#combine-agency-and-local-providers), or [delegate individual models in code](../cli/architecture.mdx). Your login still works for downloads and publishing when you choose another profile. A direct `--api-url` run supplies only model access.
+
+## In this section
+
+- [Agency models](./models.mdx) lists the model IDs you can choose.
+- [Publish to the index](./publish.mdx) covers versions, visibility and namespaces.
+- [Agency implementation notes](./implementation-notes.mdx) records how Agency implements each part of axe, for people who need the detail.

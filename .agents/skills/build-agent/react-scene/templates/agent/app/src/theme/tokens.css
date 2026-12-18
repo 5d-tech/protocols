@@ -1,0 +1,24 @@
+/* Design tokens. Replace with the project's design tokens.
+   Components use only these variables, never raw colours. */
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --ink: #1f2933;
+  --muted: #5f6b76;
+  --accent: #3e6a53;
+  --accent-ink: #ffffff;
+  --radius: 14px;
+  --space: 8px;
+  --font: system-ui, sans-serif;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181b;
+    --surface: #1f2428;
+    --ink: #eef1f3;
+    --muted: #9aa5ae;
+  }
+}

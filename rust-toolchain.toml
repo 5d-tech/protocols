@@ -1,0 +1,8 @@
+# The one Rust toolchain for this workspace: CI and every local checkout use
+# it, so clippy gives the same lints everywhere. To upgrade, change the version
+# here, run `cargo clippy --workspace --all-targets -- -D warnings`, and fix
+# any new lints in the same change.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

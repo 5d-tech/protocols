@@ -1,0 +1,29 @@
+{
+  "valid": [
+    {
+      "name": "no environment",
+      "manifest": {},
+      "expectedEnv": { "requires": [] }
+    },
+    {
+      "name": "empty environment",
+      "manifest": { "env": {} },
+      "expectedEnv": { "requires": [] }
+    },
+    {
+      "name": "tools without a target",
+      "manifest": { "env": { "requires": ["bun"] } },
+      "expectedEnv": { "requires": ["bun"] }
+    },
+    {
+      "name": "explicit x86-64 profile",
+      "manifest": { "env": { "target": "linux/amd64-glibc" } },
+      "expectedEnv": { "target": "linux/amd64-glibc", "requires": [] }
+    }
+  ],
+  "invalid": [
+    { "name": "unknown profile", "manifest": { "env": { "target": "wasm" } } },
+    { "name": "empty target", "manifest": { "env": { "target": "" } } },
+    { "name": "null target", "manifest": { "env": { "target": null } } }
+  ]
+}

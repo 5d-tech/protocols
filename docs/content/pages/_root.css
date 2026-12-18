@@ -1,0 +1,618 @@
+/*
+ * Agency Lines theme for the docs site. Vocs loads this file after its own
+ * styles (`_root.css` in the pages folder), so a rule here wins.
+ *
+ * The look follows the engineering
+ * article "How to grow a jungle": a cream paper, ink text, 1px hairlines for
+ * structure, the brand vermilion only as a signal (the active outline mark, a
+ * quote rule, a link underline on hover), and Spline Sans Mono in capitals for
+ * labels.
+ *
+ * Vocs reads its theme from `--vocs-*` custom properties, so most of this
+ * file maps a token onto one of them. The element rules after that change
+ * only what a variable cannot reach.
+ */
+
+@font-face {
+  font-family: "Rubik Variable";
+  src: url("/fonts/rubik.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Spline Sans Mono Variable";
+  src: url("/fonts/spline-sans-mono.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+/* #region Tokens */
+
+:root {
+  /* Agency Lines roles (color.stylex.ts). */
+  --agency-background: light-dark(#f4f1ea, #121110);
+  --agency-foreground: light-dark(#1a1714, #f4f1ea);
+  --agency-card: light-dark(#fbf9f4, #1c1a18);
+  --agency-brand: #e2482c;
+  --agency-brandFill: #c93c22;
+  --agency-muted: light-dark(rgb(120 96 48 / 10%), rgb(244 241 234 / 9%));
+  --agency-mutedForeground: light-dark(#4a443b, #d9d3c7);
+  --agency-subtleForeground: light-dark(#675f53, #a39b8d);
+  --agency-border: light-dark(rgb(26 23 20 / 12%), rgb(244 241 234 / 12%));
+  --agency-input: light-dark(rgb(26 23 20 / 20%), rgb(244 241 234 / 20%));
+  --agency-hover: light-dark(rgb(120 96 48 / 6%), rgb(244 241 234 / 5%));
+  --agency-selected: light-dark(#eae5da, #2b2825);
+  --agency-ring: light-dark(#1a1714, #f4f1ea);
+
+  /* Type (type.stylex.ts). */
+  --agency-font-sans:
+    "Rubik Variable", Rubik, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --agency-font-mono:
+    "Spline Sans Mono Variable", "Spline Sans Mono", ui-monospace,
+    SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --agency-tracking-wide: 0.08em;
+
+  /* Radii and lines (space.stylex.ts, elevation.stylex.ts). */
+  --agency-radius-inset: 4px;
+  --agency-radius-md: 8px;
+  --agency-radius-xl: 16px;
+  --agency-line-active: 2px;
+
+  /* Vocs: fonts. */
+  --vocs-font-family: var(--agency-font-sans);
+  --vocs-font-family-mono: var(--agency-font-mono);
+
+  /* Vocs: one paper for the whole page; hairlines, not tints, divide it. */
+  --vocs-color-accent: var(--agency-brand);
+  --vocs-background-color-primary: var(--agency-background);
+  --vocs-background-color-surface: var(--agency-background);
+  --vocs-background-color-surfaceMuted: var(--agency-card);
+  --vocs-background-color-surfaceTint: var(--agency-card);
+  --vocs-background-color-code-block: var(--agency-card);
+  --vocs-background-color-code-highlighted: var(--agency-selected);
+  --vocs-background-color-inline-code: var(--agency-muted);
+  --vocs-border-color-primary: var(--agency-border);
+  --vocs-border-color-secondary: var(--agency-border);
+  --vocs-border-color-code-highlighted: var(--agency-input);
+
+  /* Vocs: text. */
+  --vocs-text-color-primary: var(--agency-foreground);
+  --vocs-text-color-secondary: var(--agency-mutedForeground);
+  --vocs-text-color-muted: var(--agency-subtleForeground);
+  --vocs-text-color-heading: var(--agency-foreground);
+  --vocs-text-color-link: var(--agency-foreground);
+  --vocs-text-color-link-hover: var(--agency-foreground);
+  --vocs-text-color-quote: var(--agency-mutedForeground);
+
+  /* Vocs: the article's measure and rhythm. The text column is 700px wide,
+     body text is 18/32 (fontSize.lg on leading 8), and the bar is 64px. */
+  --vocs-spacing-topNav: 64px;
+  --vocs-spacing-content: calc(700px + (var(--vocs-spacing-content-px) * 2));
+  --vocs-spacing-content-py: 3.5rem;
+  --vocs-leading-p: 32px;
+  --vocs-leading-li: 32px;
+  --vocs-text-subtitle: clamp(18px, 1.65vw, 22px);
+  --vocs-text-code-block: 14px;
+  --vocs-text-td: 14px;
+  --vocs-text-th: 14px;
+  --vocs-radius-md: var(--agency-radius-md);
+}
+@media (width < 1080px) {
+  :root {
+    /* Vocs's own narrow-screen height: its script hides a bar of this size. */
+    --vocs-spacing-topNav: 48px;
+    --vocs-spacing-content-py: 2.5rem;
+  }
+}
+@media (width < 748px) {
+  :root {
+    --vocs-leading-p: 28px;
+    --vocs-leading-li: 28px;
+  }
+}
+
+/* #endregion */
+
+/* #region Page */
+
+:root {
+  letter-spacing: normal;
+}
+::selection {
+  background: color-mix(in srgb, var(--agency-brand) 25%, transparent);
+}
+:focus-visible {
+  outline-color: var(--agency-ring);
+}
+
+/*
+ * The content panel has no rounded corner of its own: the page is one paper.
+ */
+[data-v-topnav] > [data-v-surface-bg] {
+  border-top-left-radius: 0 !important;
+}
+/* The "On this page" bar on narrow screens has no borders and no rounded
+   corner. Text that scrolls under it fades out, so the bar needs no line. */
+[data-v-outline-mobile] {
+  border-width: 0 !important;
+  border-radius: 0;
+}
+[data-v-outline-mobile]::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 16px;
+  background: linear-gradient(
+    var(--vocs-background-color-surface),
+    transparent
+  );
+  pointer-events: none;
+}
+
+/*
+ * With the sidebar in view (1080px and wider) there is no top bar. Vocs puts
+ * a search field in a bar above the content, and the content then scrolls
+ * under an empty strip. Here the sidebar's top row is the one in the Agency
+ * app (its NavColumn and SearchButton components): the
+ * wordmark at its left, and Search at its right as a plain button, a
+ * magnifier and its key chip. The content panel runs from the top of the
+ * window, with one hairline between the two columns.
+ */
+@media (width >= 1080px) {
+  [data-v-gutter-top] {
+    left: auto !important;
+    right: calc(
+      100vw -
+      var(--vocs-spacing-gutter) +
+      var(--vocs-spacing-sidebar-px) -
+      8px
+    ) !important;
+    width: auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  [data-v-gutter-top] > nav,
+  [data-v-gutter-top-left] > div:not(:last-child) {
+    display: none !important;
+  }
+  [data-v-gutter-top-left] {
+    align-items: center;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  [data-v-gutter-top-left] > div:last-child {
+    width: auto !important;
+    height: auto;
+  }
+  /* The button: 32px high and round, with the nav rows' hover fill. `:root`
+     puts these rules over the field's rules in the Controls region. */
+  :root [data-v-gutter-top] button[aria-haspopup="dialog"]:not([aria-label]) {
+    gap: 8px;
+    width: auto !important;
+    height: 32px !important;
+    padding-inline: 8px !important;
+    border-width: 0 !important;
+    border-radius: 9999px !important;
+    background: transparent !important;
+    color: var(--agency-foreground) !important;
+  }
+  :root
+    [data-v-gutter-top]
+    button[aria-haspopup="dialog"]:not([aria-label]):hover {
+    background: var(--agency-hover) !important;
+  }
+  /* Only the magnifier shows: the "Search..." text has no size. */
+  [data-v-gutter-top] button[aria-haspopup="dialog"] > div:first-child {
+    font-size: 0;
+  }
+  /* The two key caps join into one chip: a hairline box on the card fill. */
+  [data-v-gutter-top] button[aria-haspopup="dialog"] > div:last-child {
+    gap: 0 !important;
+    padding-inline: 6px;
+    border: 1px solid var(--agency-border);
+    border-radius: var(--agency-radius-md);
+    background: var(--agency-card);
+    font-family: var(--agency-font-sans);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--agency-foreground);
+  }
+  [data-v-gutter-top] button[aria-haspopup="dialog"] > div:last-child > div {
+    height: auto !important;
+    padding: 0 !important;
+    border-width: 0 !important;
+    background: transparent !important;
+    font: inherit !important;
+    color: inherit !important;
+  }
+  [data-v-topnav] > [data-v-surface-bg] {
+    top: 0 !important;
+    border-top-width: 0 !important;
+  }
+  [data-v-main] {
+    padding-top: 0 !important;
+  }
+  /* The three columns share one grid under the sidebar's top row. The "On
+     this page" label is level with the first sidebar row, and the outline's
+     first row starts where the sidebar's first section starts. The page
+     title's capitals start level with the text of that first row. */
+  :root {
+    --vocs-spacing-content-py: 5rem;
+  }
+  [data-v-gutter-right] {
+    top: 0 !important;
+    max-height: 100vh !important;
+    padding-top: calc(var(--vocs-spacing-topNav) + 14px) !important;
+  }
+  [data-v-outline-nav] > div:first-child {
+    height: 32px;
+    margin-bottom: 2px !important;
+  }
+  [data-v-outline-mobile] {
+    top: 0 !important;
+  }
+}
+/* The sidebar's scrollbar sits against the panel's hairline, so with
+   always-visible scrollbars it reads as a second line. It shows only while
+   the pointer is over the sidebar. */
+[data-v-sidebar-container] {
+  scrollbar-color: transparent transparent;
+}
+[data-v-sidebar-container]:hover {
+  scrollbar-color: var(--agency-input) transparent;
+}
+
+/* The wordmark at the article's size: 114px wide, 20px of letter height. */
+img[data-v-logo-image] {
+  height: 20px !important;
+  width: auto !important;
+}
+
+/* #endregion */
+
+/* #region Headings and prose */
+
+/*
+ * The type scale is the article's: a large, tight page title, then the Lines
+ * h1 to h3 for the three heading levels below it, over 18/32 body text.
+ * Vocs pulls a block 8px up when it follows another (`-mt-2!`, which a rule
+ * here cannot beat), so a block's bottom margin is 28px for a 20px gap.
+ */
+article[data-v-content] {
+  font-size: 18px;
+  letter-spacing: -0.008em;
+}
+h1[data-v],
+h2[data-v],
+h3[data-v],
+h4[data-v] {
+  font-weight: 600;
+  text-wrap: balance;
+}
+h1[data-v] {
+  font-size: clamp(2.5rem, 4.6vw, 3.75rem);
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+/* The page head: title, description, then a hairline. */
+hgroup[data-v] {
+  padding-bottom: 40px;
+  margin-bottom: 48px;
+}
+hgroup[data-v] p {
+  margin-top: 20px;
+  max-width: 32em;
+  color: var(--agency-mutedForeground);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+/* A section starts 48px under a hairline that has 48px above it. */
+h2[data-v] {
+  font-size: 36px;
+  line-height: 44px;
+  letter-spacing: -0.02em;
+  margin-top: 48px;
+  padding-top: 48px;
+  margin-bottom: 20px;
+}
+hgroup[data-v] + h2[data-v] {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+h3[data-v] {
+  font-size: 28px;
+  line-height: 36px;
+  letter-spacing: -0.02em;
+  padding-top: 20px;
+  margin-bottom: 28px;
+}
+h4[data-v] {
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.015em;
+  margin-bottom: 28px;
+}
+[data-v-content] > :is(p, ol, ul, blockquote)[data-v] {
+  margin-bottom: 28px;
+}
+p[data-v],
+li[data-v] {
+  text-wrap: pretty;
+}
+:is(ol, ul)[data-v] {
+  padding-left: 24px;
+}
+li[data-v] {
+  padding-left: 8px;
+}
+strong[data-v] {
+  font-weight: 500;
+}
+hr[data-v] {
+  margin-block: 48px;
+}
+
+/* Links: ink with a plain text underline at the font's own thickness. On
+   hover the line goes away and the text turns vermilion. */
+[data-v-link] {
+  font-weight: inherit;
+  color: var(--agency-foreground);
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: auto;
+  text-decoration-color: currentcolor;
+  text-underline-offset: 0.15em;
+}
+[data-v-link]:hover {
+  color: var(--agency-brand);
+  text-decoration-line: none;
+}
+
+/* A quote is the article's note: a 2px vermilion rule, quieter text, no fill. */
+blockquote[data-v] {
+  background: none;
+  border-left: var(--agency-line-active) solid var(--agency-brand);
+  padding: 0 0 0 24px;
+  font-size: 16px;
+  line-height: 28px;
+  color: var(--agency-mutedForeground);
+}
+
+/* A picture sits in a hairline frame with the large radius. */
+[data-v-content] img[data-v] {
+  border: 1px solid var(--agency-border);
+  border-radius: var(--agency-radius-xl);
+}
+
+@media (width < 748px) {
+  article[data-v-content] {
+    font-size: 17px;
+  }
+  h2[data-v] {
+    font-size: 28px;
+    line-height: 36px;
+    margin-top: 40px;
+    padding-top: 40px;
+  }
+  h3[data-v] {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  hgroup[data-v] {
+    padding-bottom: 32px;
+    margin-bottom: 40px;
+  }
+}
+
+/* #endregion */
+
+/* #region Code */
+
+pre[data-v] {
+  border-radius: var(--agency-radius-xl);
+  letter-spacing: 0;
+}
+/* Inline code is a muted chip with no frame, as in the article. */
+:not(pre) > code[data-v]:not(.twoslash-popup-code) {
+  border-color: transparent;
+  font-size: 0.9em;
+  font-weight: 400;
+  padding: 2px 4px;
+  border-radius: var(--agency-radius-inset);
+}
+[data-v-code-title] {
+  font-family: var(--agency-font-mono);
+}
+
+/* #endregion */
+
+/* #region Tables */
+
+/* A table is a card: hairline frame, card ground, a quiet header. */
+div[data-v-table-wrapper] {
+  margin-inline: 0;
+  margin-bottom: 28px;
+  border-radius: var(--agency-radius-xl);
+  background: var(--agency-card);
+}
+table[data-v] {
+  line-height: 20px;
+  letter-spacing: 0;
+}
+table[data-v] :is(th, td) {
+  padding: 12px;
+}
+table[data-v] th {
+  color: var(--agency-mutedForeground);
+  background: var(--agency-hover);
+  font-weight: 500;
+}
+/* `lib/remark.ts` marks the short columns: a title, a status, a type. They
+   stay on one line where there is room, so the long column does the wrapping. */
+@media (width >= 748px) {
+  table[data-v] td[data-nowrap] {
+    white-space: nowrap;
+  }
+}
+table[data-v] tbody tr:hover {
+  background: var(--agency-hover);
+}
+table[data-v] tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* #endregion */
+
+/* #region Callouts */
+
+aside[data-v][data-v-callout] {
+  border-radius: var(--agency-radius-xl);
+}
+
+/* #endregion */
+
+/* #region Labels: Spline Sans Mono, capitals, wide tracking */
+
+[data-v-sidebar-section-header],
+[data-v-outline-nav] > div:first-child,
+[data-v-outline-mobile] button {
+  font-family: var(--agency-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: var(--agency-tracking-wide);
+  text-transform: uppercase;
+  color: var(--agency-subtleForeground);
+}
+
+/* Vocs centres an icon on the line and moves the chevron 1px down, which
+   suits mixed-case text. Capitals sit higher, so the icons move up to them. */
+[data-v-outline-mobile] svg {
+  translate: 0 -0.5px;
+}
+
+/* #endregion */
+
+/* #region Navigation */
+
+/* The current page: ink on the selected ground, never a coloured tint. */
+nav[data-v-sidebar] {
+  font-weight: 400;
+}
+a[data-v-sidebar-item] {
+  color: var(--agency-mutedForeground);
+  border-radius: var(--agency-radius-md);
+}
+a[data-v-sidebar-item]:hover {
+  color: var(--agency-foreground);
+}
+a[data-v-sidebar-item][data-active] {
+  background: var(--agency-selected);
+  color: var(--agency-foreground) !important;
+  font-weight: 500;
+}
+
+/* The outline is the article's contents list: 14/20 rows on a 1px rule, the
+   current heading in ink beside a 3px vermilion bar. */
+[data-v-outline-nav] > div:first-child {
+  margin-bottom: 16px;
+}
+[data-v-outline-items] {
+  border-left: 1px solid var(--agency-input);
+}
+[data-v-outline-item] a {
+  padding-block: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--agency-subtleForeground);
+}
+[data-v-outline-item] a:hover {
+  color: var(--agency-foreground);
+}
+[data-v-outline-item] a[data-active="true"] {
+  color: var(--agency-foreground);
+  font-weight: 500;
+}
+[data-v-outline-indicator] {
+  background: var(--agency-brand) !important;
+  width: 3px !important;
+  left: -2px;
+  border-radius: 9999px;
+}
+[data-v-copy-for-ai] {
+  font-size: 14px;
+  color: var(--agency-subtleForeground);
+}
+
+/* #endregion */
+
+/* #region Controls */
+
+/* Search and Ask AI: a card field with the 8px radius; Ask AI is a pill. */
+[data-v-gutter-top] button[aria-haspopup="dialog"]:not([aria-label]),
+[data-v-ask-ai-container] > button {
+  background: var(--agency-card) !important;
+  border-color: var(--agency-input);
+  border-radius: var(--agency-radius-md);
+  color: var(--agency-subtleForeground);
+}
+/* The search field stays 40px high in the taller bar. */
+[data-v-gutter-top] button[aria-haspopup="dialog"]:not([aria-label]) {
+  height: 40px;
+  align-self: center;
+}
+[data-v-ask-ai-container] > button {
+  border-radius: 9999px;
+  padding-left: 16px;
+  padding-right: 10px;
+}
+/* Key caps are mono chips. */
+:is([data-v-gutter-top], [data-v-ask-ai-container])
+  button
+  > div:last-child
+  > div,
+[data-v-pagination] kbd {
+  font-family: var(--agency-font-mono);
+  background: var(--agency-muted);
+  border-color: transparent;
+  border-radius: var(--agency-radius-inset);
+  color: var(--agency-subtleForeground);
+}
+
+/* The theme switch: the chosen option is ink on paper, as in the article. */
+[role="radiogroup"][aria-label="Theme selection"] {
+  background: var(--agency-background);
+}
+[role="radiogroup"][aria-label="Theme selection"] [role="radio"][data-checked] {
+  background: var(--agency-foreground);
+  color: var(--agency-background);
+  border-color: transparent;
+}
+
+/* #endregion */
+
+/* #region Page foot */
+
+[data-v-last-updated],
+[data-v-pagination] a > span:last-child {
+  font: 500 12px / 20px var(--agency-font-mono);
+  letter-spacing: var(--agency-tracking-wide);
+  text-transform: uppercase;
+  color: var(--agency-subtleForeground);
+}
+[data-v-pagination] a > span:first-child {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+[data-v-pagination] a:hover > span:first-child {
+  color: var(--agency-foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* #endregion */

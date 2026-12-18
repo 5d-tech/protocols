@@ -1,0 +1,182 @@
+---
+title: "@5d-tech/agent-core"
+description: Connect a running axe agent to the host's models, tools, session files, and approvals.
+---
+
+`@5d-tech/agent-core` connects a running agent to what its host provides: models, runtime tools, session files and approvals. Use it inside the agent's entrypoint. It reads the endpoints and run credentials from the process environment, so the agent doesn't need provider keys. To supply models and runtime tools from a host, see [@pic-protocol/core](./pic-protocol.mdx).
+
+It pairs with [@portal-protocol/core](./portal-protocol.mdx), which serves the agent's sessions to clients. The agent from `aex init` uses both.
+
+## What is in it
+
+- **Models.** `modelAccessFrom` finds the model broker, and `postChatCompletion` sends it a Chat Completions request. `requestImages` sends an image request ([Make images](#make-images)), and `requestSpeech` a speech request ([Speak a text](#speak-a-text)).
+- **Runtime tools.** `runtimeAccessFrom` and `createRuntimeTools` list the tools granted for this run and call them. `readPicInfo` reads the run's facts, such as which model each alias points to.
+- **Tool loops.** `createRuntimeRound` and `completeWithToolRounds` run the loop of model call, tool call and result for you, including a tool that fails. [Let it do things](../tutorials/permissions.mdx) writes that loop by hand.
+- **Approvals.** When a call needs the owner's decision, its outcome says that it is waiting, and carries the state to try again with `redeem` once the owner has decided. The host enforces the decision. See [Approvals](../protocols/axe/approvals.mdx).
+- **Session files.** Helpers read the files of a session and publish new ones.
+
+The package has four other entry points:
+
+- `@5d-tech/agent-core/pi` builds a [Pi agent](./index.mdx#a-pi-agent) with `createAxeAgent`. You list modules for model facts, runtime tools and retries.
+- `@5d-tech/agent-core/scene` and `@5d-tech/agent-core/scene/react` are the scene's side of the connection to its agent.
+- `@5d-tech/agent-core/build` and `@5d-tech/agent-core/testing` help build and test an agent project.
+
+### A Pi agent with a scene
+
+A Pi agent can install a scene and answer its calls. [`one-file/scene.ts`](https://github.com/5d-tech/agents/blob/main/one-file/scene.ts) in the agents repository is the shortest one, and the [package README](https://github.com/5d-tech/packages/blob/main/packages/agent-core/README.md) describes the scene bridge. In this shape the model handles every action in the scene. When the scene must respond at once, use [scene-loop](./scene-loop.mdx).
+
+## Call the model broker
+
+This example asks the `default` model alias for one sentence. It runs on its own, so it makes its own abort signal. Inside `runTurn`, pass `ctx.signal`, so that cancelling the turn cancels the request.
+
+```ts
+import {
+  firstChoice,
+  modelAccessFrom,
+  postChatCompletion,
+  withModelAlias,
+} from "@5d-tech/agent-core";
+import { parseJsonText } from "@portal-protocol/core/v1";
+
+const access = modelAccessFrom(process.env, "default");
+if (access?.via !== "broker") throw new Error("Model broker unavailable");
+
+const body = await postChatCompletion(
+  withModelAlias(access, "default"),
+  { messages: [{ role: "user", content: "Say hello in one sentence." }] },
+  { signal: new AbortController().signal, timeoutMs: 60_000 },
+);
+
+console.log(firstChoice(parseJsonText(body))?.message.content);
+```
+
+## Check a minimum runtime version
+
+At startup, `runtimeVersionFrom(process.env)` reads `PIC_VERSION` without making a request. If you also read [`pic://info/v3`](../protocols/axe/runtime.mdx#run-information), pass the result as the second argument to check both dates. If that read fails, this example uses the launch date alone.
+
+```ts
+import {
+  readPicInfo,
+  runtimeAccessFrom,
+  runtimeVersionAtLeast,
+  runtimeVersionFrom,
+} from "@5d-tech/agent-core";
+
+const runtime = runtimeAccessFrom(process.env);
+const info = runtime
+  ? await readPicInfo(runtime, AbortSignal.timeout(10_000)).catch(() => undefined)
+  : undefined;
+const version = runtimeVersionFrom(process.env, info);
+const minimum = "2026-12-11";
+if (!runtimeVersionAtLeast(version, minimum)) {
+  const found = version ?? "no valid date";
+  throw new Error(`This agent needs PIC ${minimum} or later. Found ${found}.`);
+}
+```
+
+The example stops an agent that requires this revision. For an optional feature, use the same check to choose a fallback. See [Runtime version](../protocols/axe/runtime.mdx#runtime-version) for how the SDK handles older hosts and conflicting dates.
+
+## Discover runtime tools
+
+This reads which model the `default` alias points to, and lists the tools granted for this run. The owner can change either between turns, so read them at the start of each turn.
+
+```ts
+import {
+  createRuntimeTools,
+  readPicInfo,
+  runtimeAccessFrom,
+} from "@5d-tech/agent-core";
+
+const runtime = runtimeAccessFrom(process.env);
+if (!runtime) throw new Error("This run has no runtime endpoint");
+
+const signal = AbortSignal.timeout(10_000);
+const info = await readPicInfo(runtime, signal);
+const tools = await createRuntimeTools(runtime).listTools(signal);
+
+console.log(info.models.default?.id);
+console.log(tools.map((tool) => tool.name));
+```
+
+## Make images
+
+An agent makes pictures through an alias of type `image` ([model types](../protocols/axe/manifest.mdx#model-types)).
+
+**In a Pi agent, add the `models()` module.** For each available `image` alias in `pic://info/v3`, it gives the model a `generate_image` tool (`generate_image_<alias>` when there are several):
+
+- The tool's parameters are the alias's request schema, so the model sees the sizes and formats that the pinned model makes.
+- With `edit`, the tool also takes `images`: session file paths of the pictures to change, such as `uploads/photo.png`.
+- It saves each picture as a session file, under `images/` or the `path` the model gives, and returns the file references, not the bytes.
+- It sends each request with an `Idempotency-Key` made from the session, the turn, the tool call and the request, so a call that runs again is charged once.
+
+[`painter`](https://github.com/5d-tech/agents/tree/main/painter) in the agents repository is a whole agent built this way. The source of the tool is [`src/pi/generate-image.ts`](https://github.com/5d-tech/packages/blob/main/packages/agent-core/src/pi/generate-image.ts).
+
+**In any other agent, call `requestImages`.** It sends the request again after a network fault, a `409`, a `429` or a `5xx`, with the same key. It throws an `ImageRequestError`, with the broker's `status`, `type` and `param`, when the broker refuses the request.
+
+```ts
+import { IMAGE_ROUTES, imageAccessFrom, requestImages } from "@5d-tech/agent-core";
+
+const made = await requestImages(
+  imageAccessFrom(process.env),
+  {
+    route: IMAGE_ROUTES.generations,
+    body: { model: "art", prompt: "A lighthouse at dusk", size: "1024x1024" },
+    idempotencyKey: crypto.randomUUID(),
+  },
+  { signal: AbortSignal.timeout(300_000), timeoutMs: 300_000 },
+);
+
+console.log(made.size, made.images[0]?.mediaType);
+```
+
+Keep the key when you send the same request again, so it is charged once. [Image aliases](../protocols/axe/runtime.mdx#image-aliases) lists the rules the broker applies.
+
+## Speak a text
+
+An agent speaks through an alias of type `speech` ([model types](../protocols/axe/manifest.mdx#model-types)). Speech models are served only through a host's broker, so on a laptop with no broker `speechAccessFrom` gives nothing and `requestSpeech` says why.
+
+- `speechLimits(model)` reads an alias's request schema from `pic://info/v3` into plain limits: `maxInputChars`, `voices`, `defaultVoice`, `speed`, `instructions` and `timestamps`.
+- `voiceFor(limits, "en")` picks the first voice that speaks a language. Without one, send no `voice`: the request gets the alias's default voice.
+- `splitSpeechInput(text, maxChars)` cuts a longer text at sentence ends, and `joinWav(clips)` makes one WAV file of the parts.
+- `requestSpeech(access, body, options)` sends one request and returns the WAV, its format (`sampleRate`, `channels`, `seconds`) and, when asked, the time of each word. It sends the request again after a network fault, a `429` or a `5xx`, and throws a `SpeechRequestError`, with the broker's `status`, `type` and `param`, when the broker refuses it.
+
+```ts
+import {
+  joinWav,
+  readPicInfo,
+  requestSpeech,
+  runtimeAccessFrom,
+  speechAccessFrom,
+  speechLimits,
+  splitSpeechInput,
+  voiceFor,
+} from "@5d-tech/agent-core";
+
+const text = "Your build passed. Three warnings, no errors.";
+// One deadline for the whole text, every part included.
+const signal = AbortSignal.timeout(120_000);
+const runtime = runtimeAccessFrom(process.env);
+const alias = runtime && (await readPicInfo(runtime, signal)).models.voice;
+const limits = alias?.available ? speechLimits(alias) : undefined;
+if (!limits) throw new Error("no speech model for the voice alias");
+
+const voice = voiceFor(limits, "en");
+const clips = [];
+for (const input of splitSpeechInput(text, limits.maxInputChars)) {
+  const body = voice ? { model: "voice", input, voice } : { model: "voice", input };
+  const made = await requestSpeech(speechAccessFrom(process.env), body, {
+    signal,
+    timeoutMs: 120_000,
+  });
+  clips.push(made.wav);
+}
+const wav = joinWav(clips);
+```
+
+[`narrator`](https://github.com/5d-tech/agents/tree/main/narrator) in the agents repository is a whole agent built this way: it speaks each answer, attaches the WAV to it as a session file, and plays it in a scene. [Speech aliases](../protocols/axe/runtime.mdx#speech-aliases) lists the rules the broker applies.
+
+## Reference
+
+- The [package README](https://github.com/5d-tech/packages/blob/main/packages/agent-core/README.md) covers model access, session files, Pi modules, and the scene bridge.
+- [Runtime APIs](../protocols/axe/runtime.mdx) describes broker requests, `pic://info/v3`, and the process environment. [Approvals](../protocols/axe/approvals.mdx) follows an approved runtime call through redemption.
+- [`morphy/src/agent.ts`](https://github.com/5d-tech/agents/blob/main/morphy/src/agent.ts) in the agents repository shows how to assemble a Pi agent with runtime modules.

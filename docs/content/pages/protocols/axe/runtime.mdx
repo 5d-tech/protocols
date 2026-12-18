@@ -1,0 +1,208 @@
+---
+title: Runtime APIs
+description: Discover what the host gives the running agent through PIC.
+---
+
+**[Personal Intelligence and Context (PIC)](../../concepts/pic.mdx)** combines the model broker and the runtime MCP profile (RT). The host supplies URLs and credentials. Discover capabilities for the actual run before relying on them.
+
+- **Model broker.** Send OpenAI-compatible chat completions and select models by alias. Start with `PIC_TOKENS_URL`. Specification: [Model Broker](./specification/ModelBroker.mdx).
+- **RT.** List and call host tools over MCP. Read `pic://info/v3` for session metadata. Start with `PIC_URL`. Specification: [Runtime MCP](./specification/RuntimeMCP.mdx).
+
+The [process contract](./specification/agent-process.mdx#environment) defines the launch settings, startup sequence, and locations of persistent state and session files.
+
+With `aex run`, the [selected PIC profile](../../cli/architecture.mdx) supplies the model broker and runtime capabilities. You can use Agency, configure providers or connect a custom implementation. A direct endpoint (`--api-url`) supplies inference alone. In that mode `PIC_URL` is absent.
+
+Read the tool list at runtime, and don't assume a tool is there. A listed tool is either granted, or requestable: the agent may call it, and the call then waits for the owner's decision. Treat a tool that isn't listed as unavailable, and expect grants to change during a run. The host holds the credentials for connected services.
+
+These pages call the agent's own program the harness: the code that calls the model and runs the tools.
+
+Use [@pic-protocol/core](../../sdks/pic-protocol.mdx) to assemble a PIC server on the host. Use [@5d-tech/agent-core](../../sdks/agent-core.mdx) to resolve model and runtime access in TypeScript. See [Approvals](./approvals.mdx) for gated calls.
+
+## Runtime version
+
+Read `PIC_VERSION` at startup to find the PIC revision the host declares for this run. The value is a compatibility date in `YYYY-MM-DD` form. The first revision is `2026-12-11`. It covers the process environment, the model broker and RT when available. Later revisions preserve the guarantees of earlier ones.
+
+The date is available even when the run has no RT endpoint. When the host serves RT, it also puts the date in the top-level `runtimeVersion` field of [session information](#run-information).
+
+To check a minimum, compare valid calendar dates in that format as strings. An equal or later date passes. Ignore missing or malformed dates. If neither source supplies a valid date, the check fails. If the dates differ during an upgrade, use the earliest valid one.
+
+Check grants and model capabilities separately. For example, a run can meet the minimum date and still have no `web_search` tool.
+
+See the [@5d-tech/agent-core example](../../sdks/agent-core.mdx#check-a-minimum-runtime-version) and the [runtime version contract](./specification/agent-process.mdx#runtime-version).
+
+## Run information
+
+Choose the resource according to who reads it:
+
+| Consumer | URI |
+| --- | --- |
+| A model that needs the latest session context | `pic://info` |
+| A model that also needs field descriptions in the same response | `pic://info?include=schema` |
+| Code that expects v3 | `pic://info/v3` |
+| A validator or developer | `pic://info/v3/schema` for v3, `pic://info/schema` for latest |
+| A client checking available versions and sunset dates | `pic://info/versions` |
+| Existing v2 code | `rt://info` |
+
+**Migrating from the old PIC alias:** older hosts can return v2 at `pic://info`. That URI now follows the latest stable format. Code that expects `config.models` should keep reading `rt://info` or migrate to the pinned reader. The user summary remains a separate, permission-gated resource.
+
+Send MCP `resources/read` with the exact URI in both `Mcp-Name` and `params.uri`. Parse the matching `result.contents[].text`. The response is private and has zero TTL. Refresh at each turn start because model assignments and permissions can change. Treat model descriptions and connector labels as data, not instructions.
+
+In `@5d-tech/agent-core`, `readPicInfo` reads the pinned v3 resource and uses v2 on older hosts when the pinned resource is missing. It exposes the aliases at `info.models` in either case and preserves the original JSON at `info.document`.
+
+```ts
+import { readPicInfo, runtimeAccessFrom } from "@5d-tech/agent-core";
+
+async function currentModelId(signal: AbortSignal) {
+  const runtime = runtimeAccessFrom(process.env);
+  if (!runtime) return undefined;
+  const info = await readPicInfo(runtime, signal);
+  const model = info.models.default;
+  return model?.available ? model.id : undefined;
+}
+```
+
+A v3 response for a session without direct internet access might look like this:
+
+```json
+{
+  "schemaVersion": 3,
+  "runtimeVersion": "2026-12-11",
+  "session": {
+    "id": "session-1",
+    "userId": "c3de9097-a0d7-83f5-b071-85c926bfb3a1",
+    "userTimeZone": "Europe/Paris"
+  },
+  "models": {
+    "default": { "type": "llm", "available": true, "id": "example/chat", "capabilities": ["tool_use"] }
+  },
+  "capabilities": {},
+  "storage": { "enabled": false },
+  "grants": {
+    "connectors": [], "memory": { "tier": "owned" },
+    "web": { "search": true, "fetch": false }
+  },
+  "requestable": {
+    "web:fetch": {
+      "description": "Retrieve a public URL through the host.",
+      "method": "tools/call", "name": "web_fetch"
+    }
+  },
+  "network": { "internet": false }
+}
+```
+
+Use `session.id` for this run and `session.userId` (`info.userId` in @5d-tech/agent-core) to recognize a returning person in the same agent. A provider may reset or withhold this UUID at the person's request. Your agent should handle a new or missing ID. It is not an account ID or proof of access. Agency scopes it to the chat when there is no saved agent. Local PIC scopes it to the provider store.
+
+Here `schemaVersion` identifies the document format; `runtimeVersion` is the [PIC compatibility date](#runtime-version). The run can ask to use `web_fetch`, but doesn't hold that grant yet. Look up the tool in `tools/list` to find the required inputs. Preserve any fixed arguments in the descriptor. After redeeming an optional connector request, list tools again.
+
+Read `models.default` instead of the old `config.model`. Skip unavailable or unknown alias types. Check `requestSchemas` for accepted request values; sampling settings on the alias are suggestions. A missing context window or accounting bound is unknown. Platform payment and compaction limits live in `capabilities`, folder persistence in `storage`. The harness controls its own shell and loop limits.
+
+See [PIC information](./specification/RuntimeMCP.mdx#pic-information) and [Approvals](./approvals.mdx).
+
+## Runtime tools
+
+RT is a profile of the Model Context Protocol (MCP), revision 2026-07-28, over its stateless HTTP transport. There is no `initialize` handshake and no session. Each request is one `POST` to `<PIC_URL>/mcp` and carries everything it needs:
+
+- the run's credential, as `Authorization: Bearer <PIC_AUTH_TOKEN>`
+- the headers `MCP-Protocol-Version` and `Mcp-Method`, and `Mcp-Name` for a named operation: the tool's name on `tools/call`, the URI on `resources/read`
+- a `_meta` object in `params`, with the protocol version and the client's capabilities
+
+This request lists the tools for the run:
+
+```text
+POST <PIC_URL>/mcp
+Authorization: Bearer <PIC_AUTH_TOKEN>
+Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/list
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/list",
+  "params": {
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}
+```
+
+To call a tool, send `tools/call` with `Mcp-Name: web_search` and `"params": { "name": "web_search", "arguments": { … }, "_meta": { … } }`. Take the arguments from the tool's `inputSchema` in the list.
+
+A result with `"resultType": "input_required"` and a `requestState` means the call waits for the owner, and nothing has run. Send the same call again later with `"requestState"` added to `params`. [Approvals](./approvals.mdx) covers the wait.
+
+The tools are named plainly: `web_search`, `web_fetch`, `memory_search`. The [Runtime MCP specification](./specification/RuntimeMCP.mdx) lists them all, with the manifest request that each one needs.
+
+## Model broker
+
+The broker serves an OpenAI-compatible Chat Completions API. Remove one trailing slash from `PIC_TOKENS_URL` before appending a route. Send `PIC_AUTH_TOKEN` as `Authorization: Bearer <token>` to the hosted broker. The host chooses the base path. Keep any path already in the supplied URL.
+
+- `GET /models`: Returns `{"object":"list","data":[…]}`. Run aliases have `owned_by: "session"`, the alias name as `id`, and `type`, `pinned`, and `available` fields. An unavailable alias has `pinned: null`. The host catalog can also appear in the list. Only models pinned to the run's aliases are callable.
+- `POST /chat/completions`: Takes `model`, `messages`, and optional `tools`, `stream`, `stream_options`, `max_tokens`, or `temperature`. The broker resolves the alias and forwards the request to the pinned model.
+
+Send the **alias name** in `model`, such as `default` or `fast`. This keeps requests addressed to the same slot when the host changes its pinned model. In `aex run` with a bring-your-own endpoint, use the provider's model ID. That endpoint does not supply the host's alias mapping.
+
+Example request body:
+
+```json
+{
+  "model": "default",
+  "messages": [{ "role": "user", "content": "Say hello in one sentence." }],
+  "stream": false
+}
+```
+
+- **JSON response.** Read `choices[0].message.content` for text and `choices[0].message.tool_calls` for tool requests. The response can include token counts in `usage.prompt_tokens` and `usage.completion_tokens`.
+- **Streaming response.** With `stream: true`, read JSON chunks from SSE `data:` lines until `[DONE]`. Accumulate text from `choices[0].delta.content`. Assemble tool-call deltas by `index` before parsing their arguments. Read `finish_reason` to see how a choice ended. Set `stream_options: { "include_usage": true }` for a final usage chunk.
+- **Valid values.** Read the alias's `requestSchemas["chat/completions"]` in `pic://info/v3` at the start of each turn. It has the most output tokens, the temperature range, the `reasoning` options, and image parts and tools only when the model takes them. The broker refuses a field that is not valid against it with `400 invalid_request_error`, and `param` names the field. Fields that the schema does not name pass on. A switch to another model can change the schema. [The chat request schema](./specification/ModelBroker.mdx#the-chat-request-schema)
+- **Tools and images.** Function tools declare their argument schema in `tools[].function.parameters`. Tool-call arguments arrive as a JSON string. Send results as a `tool` message with the matching `tool_call_id`. For a model with `vision`, an image can be an `image_url` content part with a base64 data URL.
+- **Errors.** The broker returns `{"error":{"message":"…","type":"…"}}` for its own errors. An invalid credential returns HTTP 401, an unavailable alias returns 404, and an unknown alias, or an alias of the wrong type for the route, returns 400.
+
+For the current Agency catalog, see [Agency models](../../agency/models.mdx). The [Model Broker specification](./specification/ModelBroker.mdx) covers the complete alias resolution and error rules. The optional [SystemOne route](./specification/ModelBroker.mdx#the-systemone-route) answers typed questions about text, structured data and inline media.
+
+### Image aliases
+
+An alias of type `image` ([model types](./manifest.mdx#model-types)) makes pictures. Its routes have the shape of the OpenAI Images API, so an OpenAI client works with the broker as its base URL.
+
+- **Routes.** `POST /images/generations` makes pictures from a `prompt`. `POST /images/edits` also takes input pictures in `images`, and it serves only an alias with the `edit` capability. [Image routes](./specification/ModelBroker.mdx#image-routes)
+- **What to send.** Read the alias's `requestSchemas` in `pic://info/v3` at the start of a turn. It has one JSON Schema for each route, keyed `images/generations` and `images/edits`, with the sizes, formats and limits of the pinned model. The broker accepts a body that is valid against the schema and refuses all others. [Request schemas](./specification/ModelBroker.mdx#request-schemas)
+- **Input pictures.** Each item of `images` is `{ "image_url": "data:image/png;base64,…" }`: a base64 `data:` URL of a PNG, JPEG or WebP. The broker never fetches a URL for the agent. [Request fields](./specification/ModelBroker.mdx#request-fields)
+- **Size.** A size that the model cannot make exactly is not an error: the broker makes the nearest one. The response's `size` says what it made. [Rules outside the schema](./specification/ModelBroker.mdx#rules-outside-the-schema)
+- **Response.** `data[].b64_json` has the bytes of each picture, and `size` and `output_format` describe them. [Response](./specification/ModelBroker.mdx#response)
+- **Send again safely.** A request can take minutes and costs money. Send an `Idempotency-Key` header with each one. A request sent again with the same key and body is answered once and charged once. [Idempotency](./specification/ModelBroker.mdx#idempotency)
+- **Errors.** `model_capability_missing` (an edit on an alias without `edit`), `moderation_blocked`, `generation_in_progress` (409, with `Retry-After`), `idempotency_key_reused`, `no_image_generated`, `upstream_error` and `upstream_timeout`. [Errors](./specification/ModelBroker.mdx#errors)
+
+In TypeScript, @5d-tech/agent-core sends these requests for you. See [Make images](../../sdks/agent-core.mdx#make-images).
+
+### Speech aliases
+
+An alias of type `speech` ([model types](./manifest.mdx#model-types)) speaks a text. Its route has the shape of the OpenAI speech API, so an OpenAI client works with the broker as its base URL.
+
+- **Route.** `POST /audio/speech` with `model` (the alias) and `input`. That smallest request works for every available speech alias. [The speech route](./specification/ModelBroker.mdx#the-speech-route)
+- **What to send.** Read the alias's `requestSchemas["audio/speech"]` in `pic://info/v3`. It has the input limit (`maxLength` of `input`, in Unicode code points), the voices a request can name, the speed range, and `instructions` and `timestamp_granularities` when the model takes them. The broker refuses a body that is not valid against the schema with `400 invalid_request_error`, and `param` names the field. [The request schema](./specification/ModelBroker.mdx#the-request-schema)
+- **Languages and voices.** A speech slot in `agent.json` can require `languages` (BCP 47 tags), and the launch pins only a model that speaks each one. `pic://info/v3` lists the languages the pinned model speaks and the language of each voice. [Speech aliases](./specification/RuntimeMCP.mdx#speech-aliases)
+- **Longer text.** Cut a text longer than the limit at sentence ends, send one request for each part, and join the clips.
+- **Response.** A WAV file of 16-bit PCM. Read the sample rate and the channels from its header: they are the model's. With `timestamp_granularities: ["word"]`, the answer is JSON with the same WAV as base64 and the time of each word. [The speech response](./specification/ModelBroker.mdx#the-speech-response)
+- **No key.** The route has no `Idempotency-Key`: send a failed request again.
+
+In TypeScript, @5d-tech/agent-core sends these requests for you. See [Speak a text](../../sdks/agent-core.mdx#speak-a-text).
+
+## Process environment
+
+The host starts the manifest's `entrypoint` with the extracted bundle as its working directory. Bind to `HOST:PORT` and serve the Portal card at `/portal.v1/`. The host treats the agent as ready when the card answers with a valid Portal card. It uses no other route, such as `/health`.
+
+- `PIC_VERSION` gives the [runtime compatibility date](#runtime-version) on every launch. Older hosts may omit it.
+- `HOST`, `PORT` (always set): Network address and port the agent's Portal server binds.
+- `WORKSPACE_ROOT` (always set): Absolute path the agent reads to find the extracted bundle.
+- `BUNDLE_ROOT` (always set): The same path as `WORKSPACE_ROOT`. Agency’s agrt daemon uses it to choose where to extract the bundle.
+- `STATE_ROOT` (always set): Writable directory for agent state. When the host persists state, scope is per chat or per owner and saved agent, as reported in `config.files.state.scope`.
+- `FILES_ROOT` (always set): Writable directory for Portal session files. The person's uploads are under `uploads/`. Write agent-created files elsewhere in this directory and publish them before showing the person a `files:<path>` reference.
+- `PIC_TOKENS_URL` (always set): Base URL for inference. Append `/chat/completions` or `/models` for the hosted broker.
+- `PIC_URL` (when the host serves RT): Runtime root. Append `/mcp`. Without this variable the run has no RT.
+- `PIC_AUTH_TOKEN` (when RT is served or the broker requires authentication): Run credential for the outbound RT and broker requests. Treat it as opaque and keep it out of logs, tool data, and model input.
+- `TOKENS_MODEL` (optional implementation setting): Model name supplied by some hosts or by `aex run`. Use `pic://info/v3` to discover the live alias mapping in a hosted run.
+
+Use `STATE_ROOT` for private state and `FILES_ROOT` for session files. Writing bytes and publishing a session file are separate steps. Check the host's persistence scope and quotas before relying on files across a restart. See the [process contract](./specification/agent-process.mdx) for startup, shutdown, compatibility, and file handling.

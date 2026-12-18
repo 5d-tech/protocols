@@ -1,0 +1,77 @@
+{
+  "valid": [
+    {
+      "name": "inline",
+      "schedule": {
+        "cron": "0 9 * * 1-5",
+        "prompt": "Check for changes"
+      }
+    },
+    {
+      "name": "file",
+      "schedule": {
+        "cron": "0 * * * *",
+        "promptPath": "prompts/check.md"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "seconds",
+      "schedule": {
+        "cron": "0 0 9 * * *",
+        "prompt": "Check"
+      }
+    },
+    {
+      "name": "missing prompt",
+      "schedule": {
+        "cron": "0 9 * * *"
+      }
+    },
+    {
+      "name": "two prompts",
+      "schedule": {
+        "cron": "0 9 * * *",
+        "prompt": "Check",
+        "promptPath": "check.md"
+      }
+    },
+    {
+      "name": "absolute path",
+      "schedule": {
+        "cron": "0 9 * * *",
+        "promptPath": "/check.md"
+      }
+    },
+    {
+      "name": "parent path",
+      "schedule": {
+        "cron": "0 9 * * *",
+        "promptPath": "../check.md"
+      }
+    },
+    {
+      "name": "glob path",
+      "schedule": {
+        "cron": "0 9 * * *",
+        "promptPath": "*.md"
+      }
+    },
+    {
+      "name": "unknown field",
+      "schedule": {
+        "cron": "0 9 * * *",
+        "prompt": "Check",
+        "tz": "UTC"
+      }
+    },
+    {
+      "name": "NUL prompt",
+      "schedule": {
+        "cron": "0 9 * * *",
+        "prompt": "Check\u0000changes"
+      }
+    }
+  ]
+}

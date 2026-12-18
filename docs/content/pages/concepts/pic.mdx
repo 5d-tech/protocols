@@ -1,0 +1,87 @@
+---
+title: Personal Intelligence & Context
+description: How an agent uses your models, memory and connected accounts, and how you control what it can do.
+---
+
+Ask an agent “Which of my Linear issues should I tackle today?” It needs a model to weigh the options, access to your issues and perhaps a memory of how you like to plan your day. You might want a different agent to use the same preferences, or the same agent to work with a different account.
+
+**Personal Intelligence and Context (PIC)** is the part of axe that lets a running agent use those services. A PIC provider exposes two interfaces. The **model broker** handles inference. The **runtime MCP profile (RT)** lets the agent discover the context and actions available to this run and ask to use them.
+
+## What you can change independently
+
+| Choice | What it determines | Example |
+| --- | --- | --- |
+| Intelligence | Which models, context and connected accounts the agent can use through PIC | Your work profile with access to Linear |
+| Client | Where you interact with the agent over [Portal](../protocols/portal/index.mdx) | A terminal or a web app |
+| Hosting | Where the agent process runs | Your computer or a remote sandbox |
+| Agent | Which program decides what to send to a model and which tools to run | A planner packed as an [axe agent file](../protocols/axe/index.mdx) |
+
+One app can supply all four. The host starts the agent and configures access to PIC. It can provide PIC itself or connect the agent to a separate provider. The agent can also have tools of its own, such as a local calculator or a file editor.
+
+For example, with two [saved profiles](../cli/own-model.mdx), run these commands in the same agent folder, stopping the first run before starting the second.
+
+```sh
+aex run . --pic work
+aex run . --pic personal
+```
+
+The program, computer and terminal stay the same. Each profile selects provider accounts for models, memory and other services. The work profile might connect to Linear while the personal one has no issue tracker. Switching clients alone would leave the running agent's PIC unchanged.
+
+## How the planner gets an answer
+
+1. The client sends your question to the agent over Portal.
+2. The agent discovers the available tools and reads the session information to see which accounts and permissions it can use. It can search permitted memories for your priorities and offer the model a tool for listing issues.
+3. The agent calls the model broker. If the model asks for issues, the agent decides whether to call the Linear tool through RT.
+4. The provider checks permissions, asks for approval if needed and calls Linear with the connected account. If you decline, the agent can ask you to paste the issues instead.
+5. The agent chooses which results to send back to the model and returns a plan through Portal. Updating an issue would be a separate action.
+
+The connector keeps the account credential out of the agent's request. The agent still sees the results it receives and can include them in model input. Consider both the agent and the model provider when granting access to private data.
+
+## Model broker
+
+An agent can declare model **aliases** in its [manifest](../protocols/axe/manifest.mdx). For example, it might need a `default` language model with tool calling and optionally use an `art` model for illustrations. The host matches each alias to a model that meets its requirements. A missing required model prevents launch. An unavailable optional alias lets the agent fall back to a simpler experience.
+
+| Model type | What the agent can ask for |
+| --- | --- |
+| `llm` | Chat completions, streaming replies and tool calls. Models can also accept images, audio or files when advertised. |
+| `systemone` | Typed decisions about supplied state, such as classifying an issue. |
+| `image` | Generate or edit images. A request key lets the agent retry the same operation without generating the image twice. |
+| `speech` | Turn text into audio using a supported voice. |
+
+`GET /models` lists the run's aliases, availability and selected models. The provider's full catalog is used during setup. A host can switch the model behind an alias, so refresh model facts before relying on a capability each turn. See the [model broker specification](../protocols/axe/specification/ModelBroker.mdx).
+
+## Runtime MCP
+
+RT uses the Model Context Protocol (MCP). Use `tools/list` and `resources/list` to discover what this run can use or request. [`pic://info`](../protocols/axe/runtime.mdx#run-information) gives the model current session context, including model assignments, grants, storage and network policy. The agent manages its own local tools and loop limits.
+
+The format at `pic://info` can change. Code that expects version 3 reads `pic://info/v3` when the provider lists it. The [@pic-protocol/core example](../sdks/pic-protocol.mdx#call-the-broker-and-read-pic-information) shows how to choose a format before reading it.
+
+| Capability | What the agent can do |
+| --- | --- |
+| Memory | Save a fact with `memory_capture`, recall relevant facts with `memory_search` or page through them with `memory_list`. Owned access reads the agent's own memories. Shared access can also read other agents' memories for the same person. |
+| Personal context | Read `pic://user-summary` when the provider shares a summary of the person with this run. |
+| Context compaction | The harness can call `compact_context` to summarize earlier turns into a checkpoint for continuing a long conversation. This is separate from saving durable memories. |
+| Web access | Search with `web_search` and retrieve a page with `web_fetch`. The provider can offer these even when the agent has no direct internet access. |
+| Connectors | Use tools from connected MCP servers, such as a calendar or issue tracker. `request_connector` can ask to attach a declared service. Each action can have its own approval. |
+| Paid services | Discover sellers with `find_service` and purchase a service with `pay`, subject to the provider's spending limits and approval policy. |
+| Scheduled work | Ask the host to resume this conversation later with `schedule_resume`. Inspect or cancel reminders with `list_scheduled_resumes` and `cancel_scheduled_resume`. The host arranges the wake-up. |
+
+A listed tool can still need permission. The provider can ask for a grant or approval of a particular action. The harness must handle a refusal and refresh discovery as access changes. See [Approvals](../protocols/axe/approvals.mdx) and the [runtime MCP specification](../protocols/axe/specification/RuntimeMCP.mdx).
+
+## Using PIC with aex
+
+- **Agency** is the default when no profile is selected. Use `aex login` to sign in and `aex run . --pic agency` to select it for one run.
+- **Configured profiles** can [split models and context with Agency](../cli/own-model.mdx#combine-agency-and-local-providers). They use [`@pic-protocol/core`](../sdks/pic-protocol.mdx) on your computer. Run `aex setup` to connect your own providers. Local options include file memory, a maintenance model for memory synthesis and compaction, web search and fetch, remote MCP accounts and payment wallets. Local PIC has no persistent scheduler. A model or connector can still send data to an external service.
+- **Custom profiles** let a [module or server](../cli/own-model.mdx#use-a-custom-pic) implement PIC. For example, a module can supply one image model and use Agency for text and context.
+
+Outside these three profile choices, **direct endpoints** supply model access alone. With `aex run . --api-url …` the agent has no RT endpoint and can still use its own tools.
+
+A profile selects services. It doesn't copy chat history, agent files or memories. Two local profiles that use the same memory directory can share data. Choose separate directories to keep them apart. Saved permissions depend on the profile and its provider bindings.
+
+See [AEX architecture](../cli/architecture.mdx), [configure a profile](../cli/own-model.mdx) or [inspect profiles and choose a default](../cli/aex.mdx#choose-a-pic-profile).
+
+## Implementing an agent or host
+
+To assemble a PIC server, follow the [@pic-protocol/core guide](../sdks/pic-protocol.mdx). To use its services inside an agent, see [@5d-tech/agent-core](../sdks/agent-core.mdx).
+
+The [process contract](../protocols/axe/specification/agent-process.mdx#environment) defines `PIC_TOKENS_URL` for the broker, `PIC_URL` for RT and `PIC_AUTH_TOKEN` for authenticated access. `PIC_VERSION` identifies the contract revision. Check the version and discover capabilities separately. The [runtime API guide](../protocols/axe/runtime.mdx) shows how to do both in code.

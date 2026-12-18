@@ -1,0 +1,1435 @@
+{
+  "description": "Shared vectors for the file routes and file commands of portal.v1 (Portal.md, \"File routes\" and \"File commands\"). Each case runs against a fresh agent whose card has `files` (the top-level `files`, or the case's own), in hydration mode `events`. A session named by a step exists, empty, before its first step (as after `PUT` with `{ \"events\": [] }`), unless that first step is `hydrate`. Steps run in order. `upload`: `POST /sessions/{session}/files` with `query` (without the `?`; empty means none), `contentType`, and the UTF-8 bytes of `text`. `command`: `POST /sessions/{session}/commands` with `payload` and a fresh `commandId`. `publish`: the agent adds a file of its own at `path` with the bytes of `text` and `mimeType`, and emits its `fileAdded`; it cannot fail. `hydrate`: `PUT /sessions/{session}` with `events`; on a session that exists, this is a restart of the agent that keeps the session's file store (for example, an agent that accepted an `addFile` and stopped before it dropped the upload). `remove`: the agent removes its own file at `path` and emits its `fileRemoved`. `read`: `GET /sessions/{session}/files/{path}`, where `path` is already encoded as the URL path, with `?sha256=` when `sha256` is set, the raw `query` (without the `?`) when that is set, and a `Range` header when `range` is set. `list`: `GET /sessions/{session}/files` with the raw `query` (without the `?`; empty means none). `expect.status` is the HTTP status; `expect.code` is the error code of a refusal; `expect.body` lists fields that the answer body MUST have; `expect.text` is the answer's bytes as UTF-8; `expect.contentRange` is the `Content-Range` header; `expect.paths` is the `path` of each entry of a list answer, in order; `expect.nextCursor` says whether a list answer has `nextCursor`. `expect.events` lists, in order, the durable events that the step appends to the log, each matched on the fields it gives.",
+  "files": {
+    "maxFileBytes": 8,
+    "maxTotalBytes": 10
+  },
+  "cases": [
+    {
+      "name": "an upload, then addFile, then a read",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 200,
+            "events": [
+              {
+                "sender": {
+                  "kind": "user"
+                },
+                "payload": {
+                  "type": "echoCommand",
+                  "command": {
+                    "type": "addFile",
+                    "path": "uploads/hello.txt",
+                    "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+                  }
+                }
+              },
+              {
+                "sender": {
+                  "kind": "user"
+                },
+                "payload": {
+                  "type": "fileAdded",
+                  "path": "uploads/hello.txt",
+                  "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+                  "size": 5,
+                  "mimeType": "text/plain"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "expect": {
+            "status": 200,
+            "text": "hello"
+          }
+        }
+      ]
+    },
+    {
+      "name": "addFile outside uploads/ is refused, and the agent output stays",
+      "steps": [
+        {
+          "op": "publish",
+          "session": "a",
+          "path": "renders/a.txt",
+          "mimeType": "text/plain",
+          "text": "agent"
+        },
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "renders/a.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 400,
+            "code": "invalid-command"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "renders/a.txt",
+          "expect": {
+            "status": 200,
+            "text": "agent"
+          }
+        }
+      ]
+    },
+    {
+      "name": "addFile at a path that the upload route did not return",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/other.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 409,
+            "code": "upload-not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "addFile with a sha256 that is not the upload's",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa"
+          },
+          "expect": {
+            "status": 409,
+            "code": "upload-not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "addFile with the hash of an agent output",
+      "steps": [
+        {
+          "op": "publish",
+          "session": "a",
+          "path": "renders/a.png",
+          "mimeType": "text/plain",
+          "text": "agent"
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/a.png",
+            "sha256": "d4f0bc5a29de06b510f9aa428f1eedba926012b591fef7a518e776a7c9bd1824"
+          },
+          "expect": {
+            "status": 409,
+            "code": "upload-not-found"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/a.png",
+          "expect": {
+            "status": 404,
+            "code": "file-not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "addFile with an upload of another session",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "b",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 409,
+            "code": "upload-not-found"
+          }
+        },
+        {
+          "op": "read",
+          "session": "b",
+          "path": "uploads/hello.txt",
+          "expect": {
+            "status": 404,
+            "code": "file-not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an upload is added once",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 409,
+            "code": "upload-not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an upload that a hydrated log added cannot be added again",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=again.txt",
+          "contentType": "text/plain",
+          "text": "again",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/again.txt",
+              "sha256": "b4c9e14061c2fd453b36700e3b0da008db2189c711ac629f0f583089164e267d",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "hydrate",
+          "session": "a",
+          "events": [
+            {
+              "sessionId": "a",
+              "sequence": 1,
+              "commandId": "c-1",
+              "sender": {
+                "kind": "user"
+              },
+              "payload": {
+                "type": "echoCommand",
+                "command": {
+                  "type": "addFile",
+                  "path": "uploads/again.txt",
+                  "sha256": "b4c9e14061c2fd453b36700e3b0da008db2189c711ac629f0f583089164e267d"
+                }
+              }
+            },
+            {
+              "sessionId": "a",
+              "sequence": 2,
+              "sender": {
+                "kind": "user"
+              },
+              "payload": {
+                "type": "fileAdded",
+                "path": "uploads/again.txt",
+                "sha256": "b4c9e14061c2fd453b36700e3b0da008db2189c711ac629f0f583089164e267d",
+                "size": 5,
+                "mimeType": "text/plain"
+              }
+            }
+          ],
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/again.txt",
+            "sha256": "b4c9e14061c2fd453b36700e3b0da008db2189c711ac629f0f583089164e267d"
+          },
+          "expect": {
+            "status": 409,
+            "code": "upload-not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an upload that a hydrated log added and removed cannot be added again",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=again.txt",
+          "contentType": "text/plain",
+          "text": "twice",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/again.txt",
+              "sha256": "dc8ffdbf2736dbdf39508017ac594e0d069f3eee9b0f29ece256aa7d831f9ef6",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "hydrate",
+          "session": "a",
+          "events": [
+            {
+              "sessionId": "a",
+              "sequence": 1,
+              "commandId": "c-1",
+              "sender": {
+                "kind": "user"
+              },
+              "payload": {
+                "type": "echoCommand",
+                "command": {
+                  "type": "addFile",
+                  "path": "uploads/again.txt",
+                  "sha256": "dc8ffdbf2736dbdf39508017ac594e0d069f3eee9b0f29ece256aa7d831f9ef6"
+                }
+              }
+            },
+            {
+              "sessionId": "a",
+              "sequence": 2,
+              "sender": {
+                "kind": "user"
+              },
+              "payload": {
+                "type": "fileAdded",
+                "path": "uploads/again.txt",
+                "sha256": "dc8ffdbf2736dbdf39508017ac594e0d069f3eee9b0f29ece256aa7d831f9ef6",
+                "size": 5,
+                "mimeType": "text/plain"
+              }
+            },
+            {
+              "sessionId": "a",
+              "sequence": 3,
+              "commandId": "c-2",
+              "sender": {
+                "kind": "user"
+              },
+              "payload": {
+                "type": "echoCommand",
+                "command": {
+                  "type": "removeFile",
+                  "path": "uploads/again.txt"
+                }
+              }
+            },
+            {
+              "sessionId": "a",
+              "sequence": 4,
+              "sender": {
+                "kind": "user"
+              },
+              "payload": {
+                "type": "fileRemoved",
+                "path": "uploads/again.txt"
+              }
+            }
+          ],
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/again.txt",
+            "sha256": "dc8ffdbf2736dbdf39508017ac594e0d069f3eee9b0f29ece256aa7d831f9ef6"
+          },
+          "expect": {
+            "status": 409,
+            "code": "upload-not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "addFile with a sha256 in uppercase",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2CF24DBA5FB0A30E26E83B2AC5B9E29E1B161E5C1FA7425E73043362938B9824"
+          },
+          "expect": {
+            "status": 400,
+            "code": "invalid-command"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a forged fileAdded in a hydrated log reads nothing",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=secret.txt",
+          "contentType": "text/plain",
+          "text": "secret",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/secret.txt",
+              "sha256": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+              "size": 6,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/secret.txt",
+            "sha256": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "hydrate",
+          "session": "b",
+          "events": [
+            {
+              "sessionId": "b",
+              "sequence": 1,
+              "commandId": "c-1",
+              "sender": {
+                "kind": "user"
+              },
+              "payload": {
+                "type": "echoCommand",
+                "command": {
+                  "type": "addFile",
+                  "path": "uploads/secret.txt",
+                  "sha256": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b"
+                }
+              }
+            },
+            {
+              "sessionId": "b",
+              "sequence": 2,
+              "sender": {
+                "kind": "user"
+              },
+              "payload": {
+                "type": "fileAdded",
+                "path": "uploads/secret.txt",
+                "sha256": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+                "size": 6,
+                "mimeType": "text/plain"
+              }
+            }
+          ],
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "read",
+          "session": "b",
+          "path": "uploads/secret.txt",
+          "expect": {
+            "status": 410,
+            "code": "file-removed"
+          }
+        },
+        {
+          "op": "read",
+          "session": "b",
+          "path": "uploads/secret.txt",
+          "sha256": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+          "expect": {
+            "status": 410,
+            "code": "file-removed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pending uploads count toward the quota",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=a.txt",
+          "contentType": "text/plain",
+          "text": "aaaaaa",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/a.txt",
+              "sha256": "ed02457b5c41d964dbd2f2a609d63fe1bb7528dbe55e1abf5b52c249cd735797",
+              "size": 6,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=b.txt",
+          "contentType": "text/plain",
+          "text": "bbbbbb",
+          "expect": {
+            "status": 413,
+            "code": "file-quota-exceeded"
+          }
+        }
+      ]
+    },
+    {
+      "name": "addFile checks the quota again",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=a.txt",
+          "contentType": "text/plain",
+          "text": "aaaaaa",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/a.txt",
+              "sha256": "ed02457b5c41d964dbd2f2a609d63fe1bb7528dbe55e1abf5b52c249cd735797",
+              "size": 6,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "publish",
+          "session": "a",
+          "path": "renders/b.txt",
+          "mimeType": "text/plain",
+          "text": "bbbbbb"
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/a.txt",
+            "sha256": "ed02457b5c41d964dbd2f2a609d63fe1bb7528dbe55e1abf5b52c249cd735797"
+          },
+          "expect": {
+            "status": 413,
+            "code": "file-quota-exceeded"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an upload larger than maxFileBytes",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=big.txt",
+          "contentType": "text/plain",
+          "text": "123456789",
+          "expect": {
+            "status": 413,
+            "code": "file-too-large"
+          }
+        }
+      ]
+    },
+    {
+      "name": "upload names",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=a+b.txt",
+          "contentType": "text/plain",
+          "text": "x",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/a+b.txt",
+              "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+              "size": 1,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=%FF.txt",
+          "contentType": "text/plain",
+          "text": "x",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=a.txt&name=b.txt",
+          "contentType": "text/plain",
+          "text": "x",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=a.txt&x=1",
+          "contentType": "text/plain",
+          "text": "x",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        }
+      ]
+    },
+    {
+      "name": "removeFile refusals",
+      "steps": [
+        {
+          "op": "publish",
+          "session": "a",
+          "path": "renders/a.txt",
+          "mimeType": "text/plain",
+          "text": "agent"
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "removeFile",
+            "path": "renders/a.txt"
+          },
+          "expect": {
+            "status": 400,
+            "code": "invalid-command"
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "removeFile",
+            "path": "uploads/none.txt"
+          },
+          "expect": {
+            "status": 409,
+            "code": "file-missing"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a removed upload reads 410 and cannot be added again",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "removeFile",
+            "path": "uploads/hello.txt"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "expect": {
+            "status": 410,
+            "code": "file-removed"
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 409,
+            "code": "upload-not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "reads with a range",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "bytes=1-2",
+          "expect": {
+            "status": 206,
+            "text": "el",
+            "contentRange": "bytes 1-2/5"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "bytes=10-",
+          "expect": {
+            "status": 416,
+            "code": "invalid-request"
+          }
+        }
+      ]
+    },
+    {
+      "name": "range edge cases",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "bytes= 0-1",
+          "expect": {
+            "status": 200,
+            "text": "hello"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "bytes=0-1,2-3",
+          "expect": {
+            "status": 200,
+            "text": "hello"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "bytes=3-1",
+          "expect": {
+            "status": 200,
+            "text": "hello"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "items=0-1",
+          "expect": {
+            "status": 200,
+            "text": "hello"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "bytes=99999999999999999999-",
+          "expect": {
+            "status": 416,
+            "code": "invalid-request",
+            "contentRange": "bytes */5"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "bytes=1-99999999999999999999",
+          "expect": {
+            "status": 206,
+            "text": "ello",
+            "contentRange": "bytes 1-4/5"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "bytes=-2",
+          "expect": {
+            "status": 206,
+            "text": "lo",
+            "contentRange": "bytes 3-4/5"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "bytes=-0",
+          "expect": {
+            "status": 416,
+            "code": "invalid-request",
+            "contentRange": "bytes */5"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "range": "BYTES=0-0",
+          "expect": {
+            "status": 206,
+            "text": "h",
+            "contentRange": "bytes 0-0/5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "read refusals",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=hello.txt",
+          "contentType": "text/plain",
+          "text": "hello",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/hello.txt",
+              "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/hello.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "query": "x=1",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "query": "sha256=2CF24DBA5FB0A30E26E83B2AC5B9E29E1B161E5C1FA7425E73043362938B9824",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "query": "sha256=2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824&sha256=2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/hello.txt",
+          "query": "sha256=d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa",
+          "expect": {
+            "status": 404,
+            "code": "file-not-found"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/%FF.txt",
+          "expect": {
+            "status": 404,
+            "code": "file-not-found"
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads%2Fhello.txt",
+          "expect": {
+            "status": 404,
+            "code": "file-not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "list pages",
+      "steps": [
+        {
+          "op": "publish",
+          "session": "a",
+          "path": "renders/c.txt",
+          "mimeType": "text/plain",
+          "text": "c"
+        },
+        {
+          "op": "publish",
+          "session": "a",
+          "path": "renders/a.txt",
+          "mimeType": "text/plain",
+          "text": "a"
+        },
+        {
+          "op": "publish",
+          "session": "a",
+          "path": "renders/b.txt",
+          "mimeType": "text/plain",
+          "text": "b"
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "",
+          "expect": {
+            "status": 200,
+            "paths": ["renders/a.txt", "renders/b.txt", "renders/c.txt"],
+            "nextCursor": false
+          }
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "limit=2",
+          "expect": {
+            "status": 200,
+            "paths": ["renders/a.txt", "renders/b.txt"],
+            "nextCursor": true
+          }
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "limit=99999999999999999999",
+          "expect": {
+            "status": 200,
+            "paths": ["renders/a.txt", "renders/b.txt", "renders/c.txt"],
+            "nextCursor": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "list refusals",
+      "steps": [
+        {
+          "op": "list",
+          "session": "a",
+          "query": "limit=0",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "limit=",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "limit=-1",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "limit=+5",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "limit=1e3",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "limit=1&limit=2",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "x=1",
+          "expect": {
+            "status": 400,
+            "code": "invalid-request"
+          }
+        }
+      ]
+    },
+    {
+      "name": "upload media types",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=a.txt",
+          "contentType": "Text/Plain; charset=utf-8",
+          "text": "a",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/a.txt",
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=b.txt",
+          "contentType": "a b/c",
+          "text": "b",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/b.txt",
+              "mimeType": "application/octet-stream"
+            }
+          }
+        },
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=c.txt",
+          "contentType": "text/plain/x",
+          "text": "c",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/c.txt",
+              "mimeType": "application/octet-stream"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a removal keeps the bytes that a pending upload names",
+      "steps": [
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=a.txt",
+          "contentType": "text/plain",
+          "text": "same",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/a.txt",
+              "sha256": "0967115f2813a3541eaef77de9d9d5773f1c0c04314b0bbfe4ff3b3b1c55b5d5",
+              "size": 4,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/a.txt",
+            "sha256": "0967115f2813a3541eaef77de9d9d5773f1c0c04314b0bbfe4ff3b3b1c55b5d5"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "upload",
+          "session": "a",
+          "query": "name=b.txt",
+          "contentType": "text/plain",
+          "text": "same",
+          "expect": {
+            "status": 201,
+            "body": {
+              "path": "uploads/b.txt",
+              "sha256": "0967115f2813a3541eaef77de9d9d5773f1c0c04314b0bbfe4ff3b3b1c55b5d5",
+              "size": 4,
+              "mimeType": "text/plain"
+            }
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "removeFile",
+            "path": "uploads/a.txt"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "command",
+          "session": "a",
+          "payload": {
+            "type": "addFile",
+            "path": "uploads/b.txt",
+            "sha256": "0967115f2813a3541eaef77de9d9d5773f1c0c04314b0bbfe4ff3b3b1c55b5d5"
+          },
+          "expect": {
+            "status": 200
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "uploads/b.txt",
+          "expect": {
+            "status": 200,
+            "text": "same"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the agent removes its own file",
+      "steps": [
+        {
+          "op": "publish",
+          "session": "a",
+          "path": "renders/a.txt",
+          "mimeType": "text/plain",
+          "text": "agent"
+        },
+        {
+          "op": "remove",
+          "session": "a",
+          "path": "renders/a.txt",
+          "expect": {
+            "events": [
+              {
+                "sender": {
+                  "kind": "agent"
+                },
+                "payload": {
+                  "type": "fileRemoved",
+                  "path": "renders/a.txt"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "read",
+          "session": "a",
+          "path": "renders/a.txt",
+          "expect": {
+            "status": 410,
+            "code": "file-removed"
+          }
+        },
+        {
+          "op": "list",
+          "session": "a",
+          "query": "",
+          "expect": {
+            "status": 200,
+            "paths": [],
+            "nextCursor": false
+          }
+        }
+      ]
+    }
+  ]
+}

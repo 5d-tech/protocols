@@ -1,0 +1,246 @@
+---
+title: aex
+description: Create, run, check and publish agents from the command line.
+---
+
+`aex` is the command line for agent authors. See [AEX architecture](./architecture.mdx) for how a local run connects a client, a virtual machine, an agent and its PIC session. For every option of your installed version, run `aex --help` or `aex <command> --help`.
+
+| Command | What it does |
+| --- | --- |
+| `aex init <name>` | Creates a chat agent project and prints the next steps |
+| `aex run [agent]` | Runs an agent in a local virtual machine |
+| `aex setup`, `aex pic` | Create, edit and select a [PIC profile](#choose-a-pic-profile) |
+| `aex providers`, `aex credentials` | Manage local provider accounts and their credentials |
+| `aex scenes install` | Install Chromium for terminal and desktop scenes |
+| `aex skills install` | Links the build-agent skill into `~/.claude/skills` and `~/.agents/skills` |
+| `aex chat <url>` | Opens a terminal chat with a running Portal server |
+| `aex pack`, `aex check`, `aex inspect` | Builds an agent file, checks one, or prints its contents |
+| `aex publish` | Publishes a version to an index |
+| `aex login`, `aex whoami`, `aex logout` | Signs in to Agency, shows the account, signs out |
+| `aex sessions` | Lists and deletes saved local sessions |
+| `aex clear` | Archives your local development chats on Agency |
+| `aex config` | Shows and changes settings |
+| `aex doctor` | Checks sign-in, settings and the virtual machine |
+| `aex upgrade`, `aex sdk update` | Shows how to update `aex`, and updates a project's SDK versions |
+| `aex docs` | Opens these docs |
+| `aex completion <shell>` | Prints a completion script for zsh, bash or fish |
+
+## Choose a PIC profile
+
+[Personal Intelligence and Context (PIC)](../concepts/pic.mdx) supplies the [model broker and runtime tools](../protocols/axe/runtime.mdx). You can switch providers while keeping the same agent and client.
+
+- **Agency** is the built-in default. `aex login` signs you in. You can also use that login to download or publish agents while a local profile is selected.
+- **Configured PIC** uses your provider accounts and can use Agency for models or context. Run `aex setup` to [configure providers](./own-model.mdx).
+- **Custom PIC** uses a [trusted module or an existing server](./own-model.mdx#use-a-custom-pic). Run `aex pic add` without a name to choose among the three modes.
+
+```sh
+aex pic add personal          # like aex setup, with a name
+aex pic list
+aex pic use personal          # default for future runs
+aex run . --pic agency        # one run with Agency
+aex pic edit personal
+aex pic use agency            # restore the built-in default
+```
+
+If Agency is the default and you are signed out, running without `--pic` offers sign-in, provider setup and saved profiles in a terminal. Selecting an existing profile there applies to one run. Signing in leaves the saved default alone.
+
+Use `aex pic add work` or `aex pic edit work` to [combine Agency and local providers](./own-model.mdx#combine-agency-and-local-providers). For example, choose your own models with Agency context. Sign in with `aex login` and run `aex run . --pic work`. Use `aex pic use work` to make that combination the default.
+
+## Create an agent
+
+`aex init <name>` creates a small chat agent in a new `<name>` folder and lists the files it wrote. It then prints the next steps:
+
+```sh
+cd <name>
+npm install
+npm run build
+aex run .
+```
+
+## Run an agent
+
+`aex run` starts the agent in a local virtual machine and waits until it is ready. Give it a project folder, an agent file (`.axe`), or a reference to a published agent. With no argument, it runs the current folder. The run stops when you stop the command.
+
+Choose how to reach the agent.
+
+- **`--tui`** opens a terminal chat, with [scenes](#scenes-in-the-terminal) when the terminal can draw them. This is what you get in a terminal by default. Press Ctrl+C twice within two seconds to stop.
+- **`--web`** opens the web client in your default browser. It shows [scenes](../concepts/scenes.mdx) in any browser. `--chat` is the same flag.
+- **`--serve`** skips the terminal chat and prints the local URL. This is the default outside a terminal. The URL omits the run bearer. Use `aex chat <url>` only for agents that allow unauthenticated sessions.
+
+You can pass `--web` and `--tui` together, and both attach to the same session. `--port <n>` sets the port on your machine.
+
+The web client's address comes from `AEX_CHAT_URL`, then the `chat` setting in `aex config`, then Agency's web app. Only point it at a trusted client that understands the launch URL. The client receives the session ID and a bearer for the running agent. Local PIC approvals stay in your terminal.
+
+### Scenes in the terminal
+
+If Chromium is missing, run `aex scenes install` and press Ctrl+] in the chat to retry. Use `aex scenes install --dry-run` to preview the download or set `SCENE_CHROMIUM` to an existing executable.
+
+The terminal chat can show an agent's scene. It renders the scene with a browser engine that `aex scenes install` downloads, on macOS and Linux, and draws it in the terminal with the Kitty graphics protocol, which Kitty and Ghostty support. When the chat starts, `aex` asks the terminal whether it supports that protocol. In a terminal that doesn't, such as macOS Terminal, the scene opens in a desktop window instead. Over SSH, or on Linux without a display, there is no window: use `--web`.
+
+When the agent offers a scene, "Scene pending" appears above the message field with the scene's name and what it asks for.
+
+| Key | What it does |
+| --- | --- |
+| Ctrl+] | Opens the pending scene, then switches between scene and chat. With a window, brings the window forward |
+| `/scene` | Opens the scene |
+| `/decline` | Declines the pending scene |
+| F6 | In the scene, moves to the message field |
+| Esc | Returns from the message field to the scene |
+| F7 | Copies the text selected in the scene |
+
+`--scene-renderer` chooses how the scene is drawn:
+
+| Value | What it does |
+| --- | --- |
+| `auto` | The default. Draws in the terminal, or opens a window when the terminal has no Kitty graphics |
+| `window` | Always opens the scene in a desktop window. Closing the window hides it, and Ctrl+] shows it again |
+| `pixel`, `raw`, `png` | Draws in the terminal with one renderer. `pixel` shows the error from the default renderer when a scene won't open |
+
+The flag also reads `AEX_SCENE_RENDERER`. To change the default for every chat, set it in [`aex config`](#settings): `aex config set scene-renderer window`. `aex chat` takes the same flag.
+
+### Choose the model
+
+Use `--model <id>` for the `default` alias or `--model-alias <alias=id>` for a specific alias. Models must meet the manifest's requirements. A custom module decides how to handle overrides. An existing HTTP session fixes its models on the server. [Make it smart](../tutorials/model.mdx#choose-a-model) shows an example.
+
+For model access alone, `--api-url` bypasses the saved PIC profile. A direct endpoint has no runtime tools. An explicit `--pic` conflicts with `--api-url`. See [direct endpoints](./own-model.mdx#direct-endpoints).
+
+### Grant capabilities
+
+The context provider handles grants and approvals. [Local context](./own-model.mdx#local-permissions) starts with the agent's own memory. Agency context includes that memory even with `--grants none`. An [existing HTTP PIC session](./own-model.mdx#connect-to-an-existing-server) has its own fixed grants.
+
+- `--grants <list>` selects grants such as `web:search,web:fetch`. Use `--grants none` to skip optional grants. Required connectors still apply.
+- `--mcp <keys>` selects manifest connector requirements by key. With Agency context, `--connector <name>` attaches an additional connector.
+- With Agency context, `--configure` prompts for launch choices, `--yes` accepts requested grants and `--allow-manifest-mcps` enables every declared HTTP connector. For local bundles, `--yes` alone leaves connectors disabled.
+- `--internet` turns on internet access for a manifest that says `"none"`. With internet off, the host still permits runtime, model and session file traffic. See [network settings](../protocols/axe/manifest.mdx).
+
+Some actions need approval during a run. Answer with `/approve` or `/deny` in the terminal chat. Keep a terminal available for local approvals even with `--web` or `--serve`. The built-in Agency profile also supports a browser approval page when there is no terminal.
+
+[Let it do things](../tutorials/permissions.mdx) walks through a grant.
+
+### Share a folder
+
+`--mount <host-dir:guest-path>` makes a folder on your machine writable inside the virtual machine, at an absolute path. Repeat it for more folders. `--workspace <host-dir>` mounts a project at `/workspace` for an agent that works on code.
+
+### Resume a session
+
+`aex` saves local sessions under `~/.aex/sessions`, or `$AEX_HOME/sessions` when `AEX_HOME` is set. When you run an agent that has saved sessions, `aex` asks whether to resume one. `--resume` takes the latest without asking, `--resume <session>` takes the one you name, and `--new-session` starts fresh.
+
+```sh
+aex sessions ls
+aex sessions rm <session-id>
+aex sessions prune --days 30
+```
+
+`aex sessions prune --all` deletes every saved local session. `aex clear` archives development chats on Agency and keeps local sessions.
+
+To start from a chat export, use `aex run . --from-export ./chat.tar.gz`. AEX restores the exported files and history and opens the terminal chat. This conflicts with `--serve`. Use `--export-max-bytes` to adjust the unpacked size limit.
+
+### Run a published agent
+
+A published agent can run on your machine when you can download its agent file. [Publishing with `--open`](#publish) lets anyone download it. For a private agent, or one published with `--public`, sign in as a member of the namespace that published it.
+
+```sh
+aex run @owner/my-agent
+aex run @owner/my-agent@1.2.3 --web
+```
+
+Leave the version out to get the current release. You can also write `agency://agents/<id>`. `aex` finds the agent on the index, downloads and checks its file, and starts it. It keeps downloaded files unless you pass `--no-cache`. `--platform <url>` selects another platform.
+
+## Pack and check
+
+```sh
+aex pack .
+aex check my-agent.axe
+aex inspect my-agent.axe
+```
+
+Build the entrypoint first (`npm run build`). `aex pack` writes `<name>.axe` in the current folder, with the name from `agent.json`. `-o <path>` writes it elsewhere, and `--verbose` lists every file with the reason it was packed or left out.
+
+`aex check` takes a packed file or an agent folder and checks its structure, its manifest and the size caps. A file is also checked against its own checksums. A folder is packed in memory, as `aex run` packs it, and must hold its built entrypoint, so build first unless `agent.json` has a `setup` command. With `--json`, a folder's report has `"folder": true`. `aex inspect` prints what is inside a packed file without checking it. Both also take an `https://` URL.
+
+## Publish
+
+```sh
+aex login
+aex publish .
+```
+
+`aex publish` packs the project, checks it, and uploads it. It also takes an agent file you have already packed: `aex publish my-agent.axe`. Raise the version in `agent.json` before you publish a change.
+
+Without a flag, the agent is private. `--public` and `--open` change who can use it and who can download it, `--to <handle>` publishes into a team namespace, and `--note <text>` adds a release note. [Publish to the index](../agency/publish.mdx) explains each one.
+
+## Sign in
+
+`aex login` opens the browser. On a machine without one, `aex login --no-browser` prints a URL to open elsewhere, and you paste back the code that page shows. `aex whoami` prints the account and its namespaces.
+
+## Update aex and SDKs
+
+`aex upgrade` prints the npm command that updates `aex`:
+
+```sh
+npm install --global @5d-tech/aex-cli@latest
+```
+
+Then run `aex sdk update` in each project to point its SDK packages at the versions the new `aex` was built with. In a project made by an earlier `aex`, it also deletes the old SDK tarballs from `vendor/`. Run `npm install` and your build command after it.
+
+```sh
+aex sdk update
+npm install
+npm run build
+```
+
+## JSON output for scripts
+
+Append `--json` to an informational command. Read one JSON document from standard output and check the exit status. `check` and `doctor` can report a problem in JSON and exit nonzero.
+
+```sh
+aex pic list --json | jq -r '.defaultProfile'
+aex pic list --json | jq -r '.profiles[] | [.name, .kind, (.transport // .agency // "-")] | @tsv'
+aex config get image --json | jq '.value'
+```
+
+| Command with `--json` | Output |
+| --- | --- |
+| `pic list` | `defaultProfile` and `profiles`. The `kind` is `agency`, `local` (configured) or `custom`. Custom profiles show `transport` (`module` or `http`) and omit paths, URLs and credential references. |
+| `providers list` | `adapters` and `providers`, plus the profile report. Account settings stay private. |
+| `credentials list` | `credentials` with provider, kind, reference and local presence. Secret values stay private. |
+| `config`, `config get [key]`, `config pic-default` | Settings and paths, a key and value, or the default profile |
+| `whoami` | Account and namespaces |
+| `sessions`, `sessions ls` | Saved sessions |
+| `check <bundle-or-folder>`, `inspect <bundle>` | Integrity report or complete lockfile |
+| `doctor` | Diagnostic checks |
+| `scenes install --dry-run` | Browser and installation preview |
+| `completion <shell>` | Shell name and script |
+| `--help`, `--version` | Arguments, flags and subcommands, or the CLI version |
+
+For a configured profile, check `agency` before reading local bindings. It names the side Agency supplies (`models` or `context`) when the profile is split. Saved local settings can be inactive. The `maintenance` field holds `provider` and `model`, or `null` when disabled.
+
+## Settings
+
+`aex config` keeps PIC profiles and their default in `runtime.json` and other preferences in `config.json`. Both files live under `~/.config/aex/` or `$XDG_CONFIG_HOME/aex/`. Run it with no arguments to print every setting, what it does, and where the file is.
+
+```sh
+aex config                                 # print every setting and the file path
+aex config --json                          # the same, as JSON
+aex config get scene-renderer              # print one setting
+aex config set scene-renderer window       # change one
+aex config unset scene-renderer            # go back to the built-in default
+```
+
+A flag or an environment variable wins over a setting for one command. The setting wins over the built-in default.
+
+| Setting | What it sets | Overridden by | Built-in default |
+| --- | --- | --- | --- |
+| `pic` | Default PIC profile for local runs | `--pic`, `--api-url` | `agency` |
+| `platform` | The index that `aex` signs in to, publishes to and runs published agents from. `aex login` sets it | `--platform`, `AEX_PLATFORM_URL` | `https://app.agency` |
+| `chat` | The web client that `aex run --web` opens | `AEX_CHAT_URL` | The platform's web app |
+| `image` | The virtual machine image that `aex run` boots. `local://<repo>:<tag>` names an image in a local registry | `--image`, `AEX_IMAGE` | The built-in image |
+| `scene-renderer` | How the terminal chat shows a [scene](#scenes-in-the-terminal): `auto`, `window`, `pixel`, `raw` or `png` | `--scene-renderer`, `AEX_SCENE_RENDERER` | `auto` |
+
+`aex config set` checks the value first, so a typo fails instead of saving a default that doesn't work. Sign-in credentials are not settings: `aex` keeps them in `~/.config/aex/credentials/`, one file per index.
+
+## Problems
+
+When a run won't start, `aex doctor` checks the sign-in, the settings and the virtual machine, and says what is wrong.
+
+For tab completion, add the output of `aex completion zsh` (or `bash`, `fish`) to your shell's startup file.
