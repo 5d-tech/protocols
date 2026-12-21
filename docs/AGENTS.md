@@ -20,7 +20,8 @@ feature.
   in this folder's group, and the subfolder gets no group and no
   `meta.json`. Keep the sidebar at two levels this way.
 - `<include>path</include>` pulls a Markdown file into a page whole, with the
-  path relative to the page. The specification pages use it.
+  path relative to the page. The specification pages use it. The site search
+  indexes the text of the included file.
 - The site is neutral protocol documentation. Agency is one host and index.
   When a page describes what Agency does, mark it as host behavior, not as
   protocol.
