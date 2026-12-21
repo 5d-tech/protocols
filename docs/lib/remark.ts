@@ -168,7 +168,9 @@ function includeTag(
 /**
  * Replaces `<include>path</include>` with the Markdown file at `path`, which
  * is relative to the page. The file's comments are left out, and each of its
- * links remembers the file, so the link is resolved from there.
+ * links remembers the file, so the link is resolved from there. The search
+ * indexer strips the tags before this runs and leaves a paragraph that holds
+ * the path, so there a known include path is replaced too.
  */
 export function remarkInclude() {
   const known = includes();
@@ -189,11 +191,16 @@ export function remarkInclude() {
   return (tree: Root, file: VFile) => {
     tree.children = tree.children.flatMap((node): RootContent[] => {
       const tag = includeTag(node);
-      if (!tag) return [node];
-      const source = fileOf(textOf(tag).trim(), file.path);
-      // The page is rendered with GFM. Its Markdown copy is written without,
-      // and there a table stays text, as the tables of the page itself do.
-      const parser = file.path ? gfmParser : markdownParser;
+      const stripped =
+        !file.path &&
+        node.type === "paragraph" &&
+        known.some((include) => include.path === textOf(node).trim());
+      if (!tag && !stripped) return [node];
+      const source = fileOf(textOf(tag ?? node).trim(), file.path);
+      // The page is rendered and indexed with GFM. Its Markdown copy, which
+      // still has the tag, is written without, and there a table stays text,
+      // as the tables of the page itself do.
+      const parser = tag && !file.path ? markdownParser : gfmParser;
       const included = parser.parse(readFileSync(source, "utf8"));
       visit(included, "html", (comment, index, parent) => {
         if (!parent || index === undefined) return;
@@ -214,11 +221,27 @@ export function remarkInclude() {
 /**
  * Adds the page heading from the front matter's title and description. A
  * page that already has a first-level heading, as an included spec does,
- * keeps its own.
+ * keeps its own. For the search indexer, which gives no path, the title and
+ * description of such a page follow that heading, so that both are indexed.
  */
 export function remarkTitle() {
   return (tree: Root, file: VFile) => {
-    if (tree.children.some((n) => n.type === "heading" && n.depth === 1)) {
+    const own = tree.children.findIndex(
+      (n) => n.type === "heading" && n.depth === 1,
+    );
+    if (own !== -1) {
+      const front = tree.children.find((node) => node.type === "yaml");
+      if (file.path || !front) return;
+      const { title, description } = parseFrontmatter(front.value);
+      const inHeading = title && textOf(tree.children[own]).includes(title);
+      const value = [inHeading ? undefined : title, description]
+        .filter(Boolean)
+        .join(". ");
+      if (!value) return;
+      tree.children.splice(own + 1, 0, {
+        type: "paragraph",
+        children: [{ type: "text", value }],
+      });
       return;
     }
     // The Markdown copy has no front matter node by now: Vocs has moved it
