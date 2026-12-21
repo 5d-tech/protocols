@@ -3,8 +3,10 @@
 // would carry the home folder and checkout name of whoever ran the build. The
 // ids are only keys: the links come from the stored `href` of each entry. The
 // file name's hash is still of the index before this rewrite.
+//
+// Also lists the pages that the index does not cover, so the export can fail.
 
-import { join, relative, sep } from "node:path";
+import { join, sep } from "node:path";
 import { pageFiles } from "./pages.ts";
 
 /**
@@ -62,6 +64,6 @@ export function pagesMissingFromSearch(
     }),
   );
   return pageFiles(join(docsDir, "content", "pages"))
-    .map((file) => relative(docsDir, file).split(sep).join("/"))
+    .map((file) => relativeId(file, docsDir))
     .filter((page) => !indexed.has(page));
 }
