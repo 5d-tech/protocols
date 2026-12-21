@@ -44,5 +44,5 @@ external consumer.
 The hand-written TypeScript types (`packages/portal-protocol/src/v1/types.ts`
 in 5d-tech/packages) follow `main.tsp` by review, and the shared vectors and
 the conformance suite check real wire traffic. A change to the protocol starts
-in `Portal.md`, `main.tsp` and the vectors here. 5d-tech/packages then moves its pin of this repository and implements
-the change in the SDK.
+in `Portal.md`, `main.tsp` and the vectors here. 5d-tech/packages implements it in the SDK, on a branch with the same
+name so its CI runs the new vectors.

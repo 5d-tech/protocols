@@ -33,8 +33,8 @@ Two other repositories build on this one:
 - [5d-tech/packages](https://github.com/5d-tech/packages) holds the
   TypeScript SDKs, published to npm: `@portal-protocol/core`, `@axe-protocol/core`,
   `@5d-tech/agent-core`, `@5d-tech/scene-loop` and `@pic-protocol/core`. It
-  also holds `aex` (folder `cli/`, npm `@5d-tech/aex-cli`). It has this
-  repository as a submodule at `vendor/protocols`; its tests run the
+  also holds `aex` (folder `cli/`, npm `@5d-tech/aex-cli`). It expects this
+  repository cloned beside it, at `../protocols`; its tests run the
   conformance vectors from there.
 - [5d-tech/agents](https://github.com/5d-tech/agents) holds the example
   agents, one folder each at its root.
@@ -103,9 +103,9 @@ full list.
 - **One deflate.** This rule now lives in 5d-tech/packages: agent file bytes
   are written only through `packages/axe-protocol/src/bundle/deflate.ts`.
 - **Specs and vectors change together.** A wire or format change updates its
-  spec and its conformance vectors in the same change. The SDK side follows
-  in 5d-tech/packages: it moves its `vendor/protocols` pin and implements the
-  change.
+  spec and its conformance vectors in the same change. The SDK side is made
+  in 5d-tech/packages on a branch with the same name, so its CI tests the two
+  together. The change here merges first.
 - **Agent instructions.** Where a folder has instructions for coding agents,
   the file is `AGENTS.md` and `CLAUDE.md` is a symlink to it.
 - **For agents (in 5d-tech/agents, or written from the skill):** never put

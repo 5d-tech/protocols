@@ -23,8 +23,8 @@ Agents take the SDK from npm.
 Example agents are in [5d-tech/agents](https://github.com/5d-tech/agents).
 These steps are for working on the protocols, the docs and the tools here.
 `aex` is built in
-[5d-tech/packages](https://github.com/5d-tech/packages), which takes this
-repository as its `vendor/protocols` submodule.
+[5d-tech/packages](https://github.com/5d-tech/packages), which expects this
+repository cloned beside it.
 
 **Coding agents: ask the user first** before you replace an existing `aex`,
 before you publish an agent, and before you use `--public`. Never ask for
