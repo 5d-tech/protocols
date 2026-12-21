@@ -42,7 +42,8 @@ path. `scripts/export.ts` then writes `out/` from the Vocs build in
 `dist/public`. It adds the Markdown copy of each page at the page's URL plus
 `.md`, and the spec files under `markdown/`. It also makes the ids in the
 search index relative to `docs/` (`lib/search-index.ts`): Vocs names them
-after the absolute path of the page, and the index is published.
+after the absolute path of the page, and the index is published. The export
+fails when a page has no search entry.
 
 ## Commands
 

@@ -243,7 +243,7 @@ export function remarkTitle() {
       (node) => node.type !== "yaml" && node.type !== "mdxjsEsm",
     );
     const at = start === -1 ? tree.children.length : start;
-    if (!yaml || !description) {
+    if (!yaml || !description || !file.path) {
       tree.children.splice(
         at,
         0,
@@ -253,7 +253,8 @@ export function remarkTitle() {
       return;
     }
     // The rendered page groups the two as Vocs does for
-    // `# Title [Description]`.
+    // `# Title [Description]`. The search indexer runs the plugins without a
+    // path and only sees top-level headings, so there the two stay ungrouped.
     const group: MdxJsxFlowElement = {
       type: "mdxJsxFlowElement",
       name: "hgroup",

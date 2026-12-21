@@ -6,7 +6,10 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { markdownLinks, withSetupPointer } from "../lib/markdown.ts";
-import { relativeSearchIndex } from "../lib/search-index.ts";
+import {
+  pagesMissingFromSearch,
+  relativeSearchIndex,
+} from "../lib/search-index.ts";
 import { docsDir, pagesDir, specDirs, specFileUrl } from "../lib/site.ts";
 
 const built = join(docsDir, "dist", "public");
@@ -17,13 +20,17 @@ await cp(built, out, { recursive: true });
 
 // Vocs names each search entry after the absolute path of its page. The index
 // is published, so it must not carry the builder's folders.
+const searchIndexes: string[] = [];
 for (const entry of await readdir(join(out, "assets"))) {
   if (!/^search-index-.*\.json$/.test(entry)) continue;
   const file = join(out, "assets", entry);
-  await writeFile(
-    file,
-    relativeSearchIndex(await readFile(file, "utf8"), docsDir),
-  );
+  const index = relativeSearchIndex(await readFile(file, "utf8"), docsDir);
+  searchIndexes.push(index);
+  await writeFile(file, index);
+}
+const unsearchable = pagesMissingFromSearch(searchIndexes, docsDir);
+if (unsearchable.length > 0) {
+  throw new Error(`Pages with no search entry: ${unsearchable.join(", ")}`);
 }
 
 // The hashes in the manifest are of the files before the links change below.

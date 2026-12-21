@@ -4,7 +4,8 @@
 // ids are only keys: the links come from the stored `href` of each entry. The
 // file name's hash is still of the index before this rewrite.
 
-import { sep } from "node:path";
+import { join, relative, sep } from "node:path";
+import { pageFiles } from "./pages.ts";
 
 /**
  * Makes one search id relative to `docsDir`, with POSIX separators and the
@@ -39,4 +40,28 @@ export function relativeSearchIndex(json: string, docsDir: string): string {
     index.documentIds[key] = relativeId(id, docsDir);
   }
   return JSON.stringify(index);
+}
+
+/**
+ * The page files under `docsDir`, as `content/pages/...` ids, that have no
+ * entry in any of the rewritten index texts. With no index, that is every page.
+ */
+export function pagesMissingFromSearch(
+  indexes: string[],
+  docsDir: string,
+): string[] {
+  const indexed = new Set(
+    indexes.flatMap((json) => {
+      // SAFETY: the same MiniSearch JSON as in `relativeSearchIndex`.
+      const index = JSON.parse(json) as {
+        documentIds?: Record<string, string>;
+      };
+      return Object.values(index.documentIds ?? {}).map(
+        (id) => id.split("#")[0],
+      );
+    }),
+  );
+  return pageFiles(join(docsDir, "content", "pages"))
+    .map((file) => relative(docsDir, file).split(sep).join("/"))
+    .filter((page) => !indexed.has(page));
 }

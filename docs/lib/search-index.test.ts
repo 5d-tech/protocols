@@ -1,17 +1,22 @@
-// Covers `relativeSearchIndex` (lib/search-index.ts), which keeps the
-// builder's absolute paths out of the published search index.
+// Covers lib/search-index.ts: `relativeSearchIndex`, which keeps the
+// builder's absolute paths out of the published search index, and
+// `pagesMissingFromSearch`, which lists the pages the index does not cover.
 //
-// Everything is real: the function takes a string and returns a string.
+// Everything is real: the first takes a string and returns a string; the second
+// reads this package's own pages folder.
 //
 // Accepts: an id that is an absolute path under the docs folder becomes
 // relative, with its anchor. Rejects: an id that is not such a path
 // (`nav:` ids, an absolute path outside the docs folder, a relative path) is
 // left alone, as are all other keys, and a second run changes nothing.
-// It pins the rule that the export writes no local path into the search
-// index in out/.
+// A page with an entry is not reported; a page without one is, and with no
+// index every page is.
+// It pins the rules that the export writes no local path into the search
+// index in out/, and fails when a page has no search entry.
 
 import { describe, expect, test } from "bun:test";
-import { relativeSearchIndex } from "./search-index.ts";
+import { pagesMissingFromSearch, relativeSearchIndex } from "./search-index.ts";
+import { docsDir as realDocsDir } from "./site.ts";
 
 const docsDir = "/home/builder/checkout/docs";
 
@@ -96,5 +101,38 @@ describe("the rest of the search index", () => {
       docsDir,
     );
     expect(relativeSearchIndex(once, docsDir)).toBe(once);
+  });
+});
+
+describe("the pages with no search entry", () => {
+  const faq = "content/pages/faq.mdx";
+
+  test("with no index every page is missing", () => {
+    const missing = pagesMissingFromSearch([], realDocsDir);
+    expect(missing).toContain(faq);
+    expect(missing).toContain("content/pages/getting-started.mdx");
+  });
+
+  test("a page with an entry is not reported and the others are", () => {
+    const all = pagesMissingFromSearch([], realDocsDir);
+    const missing = pagesMissingFromSearch(
+      [indexWith({ "0": `${faq}#the-project`, "1": "nav:sidebar:/x" })],
+      realDocsDir,
+    );
+    expect(missing).toContain("content/pages/getting-started.mdx");
+    expect(missing).toEqual(all.filter((page) => page !== faq));
+  });
+
+  test("entries in any of several indexes count", () => {
+    const [first = "", second = "", ...rest] = pagesMissingFromSearch(
+      [],
+      realDocsDir,
+    );
+    const missing = pagesMissingFromSearch(
+      [indexWith({ "0": `${first}#a` }), indexWith({ "0": `${second}#b` })],
+      realDocsDir,
+    );
+    expect(rest.length).toBeGreaterThan(0);
+    expect(missing).toEqual(rest);
   });
 });

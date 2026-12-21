@@ -59,7 +59,8 @@ export function frontmatterOf(source: string): Frontmatter {
   return parseFrontmatter(match?.[1] ?? "");
 }
 
-function pageFiles(dir: string): string[] {
+/** Every page file under `dir`, at any depth. */
+export function pageFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return pageFiles(path);
