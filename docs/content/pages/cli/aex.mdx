@@ -8,7 +8,7 @@ description: Create, run, check and publish agents from the command line.
 | Command | What it does |
 | --- | --- |
 | `aex init <name>` | Creates a chat agent project and prints the next steps |
-| `aex run [agent]` | Runs an agent in a local virtual machine |
+| `aex run [agent]` | Runs an agent locally or connects to a running Portal agent by URL |
 | `aex setup`, `aex pic` | Create, edit and select a [PIC profile](#choose-a-pic-profile) |
 | `aex providers`, `aex credentials` | Manage local provider accounts and their credentials |
 | `aex scenes install` | Install Chromium for terminal and desktop scenes |
@@ -59,13 +59,33 @@ aex run .
 
 ## Run an agent
 
+### Connect to a running agent
+
+Pass a [Portal](../protocols/portal/index.mdx) server's base URL or its `/portal.v1/` root to open a terminal chat. This works like `aex chat <url>`. The agent runs on its own server, so you can skip local VM setup, PIC configuration and `aex login`.
+
+```sh
+aex run https://bank.examples.agency
+```
+
+Example Bank lets you start anonymously. Type `help` to see its walkthrough. If the bank asks you to sign in, use `/signin` to open your browser or `/skip` to decline. See [Host a remote agent](../tutorials/remote-agent.mdx) for how the example handles sign-in.
+
+If the agent gives you a bearer token, store it in an environment variable and pass the variable's name. Both commands accept `--token-env` over HTTPS or on loopback.
+
+```sh
+aex run https://agent.example.org --token-env MY_AGENT_TOKEN
+```
+
+URL connections require an interactive terminal. They accept `--tui`, `--scene-renderer` and `--token-env`. Press Ctrl+C twice to disconnect.
+
+### Run a local copy
+
 `aex run` starts the agent in a local virtual machine and waits until it is ready. Give it a project folder, an agent file (`.axe`), or a reference to a published agent. With no argument, it runs the current folder. The run stops when you stop the command.
 
 Choose how to reach the agent.
 
 - **`--tui`** opens a terminal chat, with [scenes](#scenes-in-the-terminal) when the terminal can draw them. This is what you get in a terminal by default. Press Ctrl+C twice within two seconds to stop.
 - **`--web`** opens the web client in your default browser. It shows [scenes](../concepts/scenes.mdx) in any browser. `--chat` is the same flag.
-- **`--serve`** skips the terminal chat and prints the local URL. This is the default outside a terminal. The URL omits the run bearer. Use `aex chat <url>` only for agents that allow unauthenticated sessions.
+- **`--serve`** skips the terminal chat and prints the local URL. This is the default outside a terminal. The URL omits the run bearer, so the URL alone won't give another client access.
 
 You can pass `--web` and `--tui` together, and both attach to the same session. `--port <n>` sets the port on your machine.
 
