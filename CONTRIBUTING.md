@@ -28,6 +28,10 @@ CI runs the same checks, with `bun run format:check` instead of
 
 ## Rules
 
+- **This repository is public.** Anyone can read what you push, including
+  branch names, commit messages and pull request text. Keep private
+  repository names, internal ticket numbers (Linear issue IDs) and internal
+  links out of all of them, and describe a change by what it does here.
 - **aex is in 5d-tech/packages.** Changes to `aex` go to
   [5d-tech/packages](https://github.com/5d-tech/packages), which has its own
   rules in `cli/AGENTS.md`.

@@ -95,6 +95,18 @@ changed, and the Rust commands pass if you changed Rust. Say which checks you
 ran, and which you could not run. [CONTRIBUTING.md](CONTRIBUTING.md) has the
 full list.
 
+## This repository is public
+
+Anyone can read everything pushed here: code, comments, docs and tests, and
+also branch names, commit messages, pull request titles and descriptions, and
+review replies. Deleting something later doesn't take it back.
+
+- Don't name private repositories, their paths or their code.
+- Don't use internal ticket numbers (Linear issue IDs) or links to internal
+  trackers, chat or documents, in a branch name either.
+- Describe a change by what it does in this repository. When it was made for a
+  private project, leave that reason out.
+
 ## Conventions
 
 - **aex.** Its rules live with its code, in
