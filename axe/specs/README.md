@@ -85,7 +85,7 @@ The local PIC provider's README records its implemented capabilities and remaini
 
 TypeScript paths under `packages/` are in
 [5d-tech/packages](https://github.com/5d-tech/packages), which runs these
-vectors from its `vendor/protocols` submodule. Paths under
+vectors from a protocols checkout beside it. Paths under
 `axe/packages/rust/` are in this repository.
 
 | Vector | What it fixes | Run by |

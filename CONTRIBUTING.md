@@ -43,9 +43,9 @@ CI runs the same checks, with `bun run format:check` instead of
   `bun run lint:anti-slop:update`.
 - **Specs and code change together.** A wire or format change updates the
   spec in `portal/specs/` or `axe/specs/`, and its conformance vectors, in
-  the same pull request. The SDK side follows in 5d-tech/packages, which runs
-  the vectors from its `vendor/protocols` submodule: it moves the pin and
-  implements the change.
+  the same pull request. The SDK side goes in 5d-tech/packages, which runs
+  the vectors from a protocols checkout beside it, on a branch with the same
+  name so its CI tests the two together. This pull request merges first.
 - **Docs link to specs.** READMEs and the docs site link to the spec for a
   normative rule; they do not restate it.
 - **Comments.** Each file starts with a comment that says what it is for, and
