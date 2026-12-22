@@ -1,7 +1,7 @@
 // The one source of the first-time setup text for aex: the install command,
-// the oldest working version, the three setup steps, the line for people who
-// bring their own model, and the starter prompt a person pastes into a coding
-// agent. The docs Getting started page and Agency's developer site both
+// the oldest version the prompt keeps, the three setup steps, the line for
+// people who bring their own model, and the starter prompt a person pastes into
+// a coding agent. The docs Getting started page and Agency's developer site both
 // show this prompt, and Agency's other setup lists take their commands from
 // here.
 //
@@ -13,8 +13,12 @@
 /** The npm package that holds the `aex` command. */
 export const AEX_PACKAGE = "@5d-tech/aex-cli";
 
-/** The oldest aex version that works without the kit. */
-export const AEX_MIN_VERSION = "0.1.3";
+/**
+ * The oldest aex version the setup prompt keeps; it updates older ones.
+ * 0.1.6 is the first version that can run an agent by its URL and that says
+ * when a newer aex is on npm.
+ */
+export const AEX_MIN_VERSION = "0.1.6";
 
 /** The command that installs aex from npm. */
 export const AEX_INSTALL_COMMAND = `npm install --global ${AEX_PACKAGE}`;

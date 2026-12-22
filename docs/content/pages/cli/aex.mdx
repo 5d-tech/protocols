@@ -201,6 +201,8 @@ Without a flag, the agent is private. `--public` and `--open` change who can use
 npm install --global @5d-tech/aex-cli@latest
 ```
 
+An `aex` installed with npm asks npm about once a day whether there is a newer version, and says so before a command runs. Set `AEX_NO_UPDATE_CHECK=1` to turn that off.
+
 Then run `aex sdk update` in each project to point its SDK packages at the versions the new `aex` was built with. In a project made by an earlier `aex`, it also deletes the old SDK tarballs from `vendor/`. Run `npm install` and your build command after it.
 
 ```sh
