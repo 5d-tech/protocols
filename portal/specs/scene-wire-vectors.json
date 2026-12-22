@@ -532,6 +532,56 @@
     "valid": false
   },
   {
+    "name": "echo of scene.requestMicrophone",
+    "kind": "event",
+    "value": {
+      "sessionId": "s1",
+      "sequence": 3,
+      "createdAt": "2026-09-24T00:00:00.000Z",
+      "sender": {
+        "kind": "scene"
+      },
+      "commandId": "c1",
+      "payload": {
+        "type": "echoCommand",
+        "command": {
+          "type": "custom",
+          "turnId": "t2",
+          "sceneId": "sc1",
+          "name": "scene.requestMicrophone",
+          "data": {
+            "audio": "pcm"
+          }
+        }
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "echo of scene.requestTranscription",
+    "kind": "event",
+    "value": {
+      "sessionId": "s1",
+      "sequence": 3,
+      "createdAt": "2026-09-24T00:00:00.000Z",
+      "sender": {
+        "kind": "scene"
+      },
+      "commandId": "c1",
+      "payload": {
+        "type": "echoCommand",
+        "command": {
+          "type": "custom",
+          "turnId": "t2",
+          "sceneId": "sc1",
+          "name": "scene.requestTranscription",
+          "data": null
+        }
+      }
+    },
+    "valid": true
+  },
+  {
     "name": "echo of a custom command",
     "kind": "event",
     "value": {
