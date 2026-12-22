@@ -2405,23 +2405,24 @@ application success.
 **Optional audio requests.** A scene MAY send either of these ordinary
 `custom` commands. Command acceptance grants no permission. A host MAY
 offer either feature to a live, visible scene. It MUST ask for explicit
-consent in trusted host UI before each capture, naming the recipient and
+consent in trusted host UI before each grant, naming the recipient and
 distinguishing these uses.
 
 - `window.scene.send("scene.requestTranscription", null)` asks the host
   to transcribe speech into a draft for the person to review and send.
   The host MUST NOT return audio, draft text or the decision to the scene.
-- `window.scene.send("scene.requestMicrophone", { audio: "pcm" })` asks
-  for live mono audio through the bridge. The host MUST warn that the
-  scene can save or forward the audio. A request with `null` formerly
-  meant dictation and MUST NOT authorize raw audio.
+- `window.scene.send("scene.requestMicrophone", { audio: true })` asks
+  to use the browser's `navigator.mediaDevices.getUserMedia({ audio: true })`
+  directly inside the scene. The host MUST warn that the scene can record
+  and forward audio. A legacy microphone request with `null` meant
+  dictation and MUST NOT enable direct access.
 
-The host retains the device. The iframe policy remains `microphone 'none'`.
-For live audio the host MUST show a persistent recording indicator and
-stop control. It MUST stop capture and delivery on stop, loss of visibility,
-replacement or channel closure, including when permission is still pending.
-Only the requesting mount receives samples. The host MUST NOT put samples
-in the event log, replay them or resume capture without fresh consent.
+Direct access applies to one visible mount. The host MUST show a persistent
+indicator and revoke control, and unload the granted frame on revocation,
+loss of visibility, replacement or channel closure. A new grant requires
+fresh consent. The browser may also ask for permission. The host MAY
+reload the scene to apply or revoke permission. Scenes should check the
+document's microphone permissions policy after startup.
 
 **Rejection.** `sceneRejected` is a trusted-host control command. The closed
 v1 reasons are `user-declined` and `bundle-unsupported`. Dialog dismissal
@@ -2560,7 +2561,8 @@ then read every file that the user uploaded to the session.
 
 #### Isolation
 
-The document MUST run on an origin that is not the app's and shares no cookie
+Except for the microphone grant below, the document MUST run on an origin
+that is not the app's and shares no cookie
 or storage with it, in an iframe with exactly:
 
 ```
@@ -2616,6 +2618,16 @@ send a policy `frame-src <scene origin> [<other origins the app frames>]` that
 lets the frame load, and navigate itself, only on the scene origin. The
 scene's own policy cannot restrict its navigation; the parent's does. A
 second load of the frame revokes the channel.
+
+**Direct microphone exception.** Only after the separate approval in
+[Scene commands](#scene-commands), a host MAY reload the approved installation
+on a fresh secure origin dedicated to this grant. This origin MUST be isolated
+from the app's cookies and storage, MUST NOT serve other installations and
+MUST NOT be reused. Only for that frame, add `allow-same-origin` to both
+sandbox directives and replace `microphone 'none'` in the iframe policy with
+`microphone <grant origin>`. The host MUST restrict embedding to trusted
+app origins and prevent direct top-level access. All other restrictions
+remain in force. Hosts unable to isolate the grant MUST decline it.
 
 A native host that has no iframe MUST give the same properties by its
 platform's means: a web view with a fresh, non-persistent data store, no
@@ -2752,7 +2764,7 @@ decides in this order:
    user's choice holds for the rest of that turn. A local choice is page
    state; after a reload the projected view applies.
 
-Hiding a scene MUST NOT unmount it. The host keeps the frame, its channel,
+Except when revoking direct microphone access, hiding a scene MUST NOT unmount it. The host keeps the frame, its channel,
 and its memory, removes it from the screen, and keeps forwarding the events
 the scene may receive and each `hostContextChanged`. A hidden scene MUST NOT send commands or save files:
 the host refuses both, and answers an open file question as declined when
@@ -2808,7 +2820,6 @@ schemas below, whether or not the document used the bootstrap.
 | `replayEnd` | — | The replay is complete. |
 | `status` | `mode`, `busy`, `visible` | `mode` is `replay`, `readOnly`, or `live`; `busy` is true while the host will not send a command for the scene (for example while a turn is active); `visible` is false while the scene is hidden. |
 | `hostContextChanged` | `hostContext` | A partial host context that holds only the members that changed. Sent after `init`, only when a value changes, also while the scene is hidden. See [Safe area](#safe-area). |
-| `microphone` | `samples`, `sampleRate` | Live mono PCM in a `Float32Array` at `sampleRate` Hz, or `null` and 0 when capture ends. Only after explicit consent. |
 | `commandResult` | `requestId`, `status`, `code?`, `sequence?` | Answer to `custom`. `status` is `accepted` (with the echo's `sequence`), `rejected` (with the protocol error `code` or a host code), or `indeterminate`. |
 | `fileResult` | `requestId`, `status`, `code?`, `name?` | Answer to `saveFile`. `status` is `saved` (with the saved `name`), `declined` (the user's answer), or `refused` (the host's, with `code`). |
 | `viewResult` | `requestId`, `status`, `code?` | Answer to `minimize`. `status` is `hidden` or `refused`, with `code` `not-live` or `not-visible`. |
@@ -2836,7 +2847,6 @@ schemas below, whether or not the document used the bootstrap.
 | `onStatus(fn)` | `fn({ mode, busy, visible })` on each `status`. |
 | `hostContext` | Read-only. The current host context, `{ ui: { safeAreaInsets: { top, right, bottom, left } } }`, merged from `init` and each `hostContextChanged`. All zeros before `init`. |
 | `onHostContextChanged(fn)` | `fn(hostContext)` after each `hostContextChanged` is merged, with the merged host context. Not called for `init`: the bootstrap sets `hostContext` from `init` before the `onInit` handlers run, so a scene reads `scene.hostContext` there. |
-| `onMicrophone(fn)` | Registers `fn(samples, sampleRate)` for live audio and the end of capture. See [Scene commands](#scene-commands). |
 | `send(name, data)` | Posts `custom`. Resolves `{ sequence }` on ACCEPTANCE. Rejects with `scene-not-connected` before connection, `not-visible` while hidden, `not-ready-or-busy` unless the mode is `live` and not busy, or with the result's `code` (a protocol error code, `duplicate-request`, or `delivery-indeterminate`) or `status`. |
 | `saveFile(name, bytes)` | Posts `saveFile` with a copy of the bytes. Resolves `{ name }` when saved; rejects with `not-live` unless live, `not-visible` while hidden, `declined`, or a refusal code below. |
 | `minimize()` | Posts `minimize`. Host-local: no command, no event, nothing reaches the agent; the host treats it as the user's own choice. Resolves when the scene is hidden (from then on, `send`, `saveFile`, and `openLink` are refused); rejects with `not-live` or `not-visible`. A scene cannot show itself. |

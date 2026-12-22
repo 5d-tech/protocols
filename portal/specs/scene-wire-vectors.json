@@ -550,7 +550,7 @@
           "sceneId": "sc1",
           "name": "scene.requestMicrophone",
           "data": {
-            "audio": "pcm"
+            "audio": true
           }
         }
       }
