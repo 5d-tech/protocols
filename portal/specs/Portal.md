@@ -2314,9 +2314,11 @@ origins is a new installation and needs a new approval. A host shows them in
 the approval question, builds the scene's response policy from them (see
 [Isolation](#isolation)), and leaves the worker policy unchanged. It blocks
 frames by URL, forms and base URLs. Links still go through
-[Opening a link](#opening-a-link). A request from the scene has an opaque
-origin, so the browser sends `Origin: null` and no cookies of the declared
-site; an API the scene calls answers it with CORS for `*`.
+[Opening a link](#opening-a-link). For a cross-origin CORS request, the browser
+sends `Origin: null` from the ordinary opaque sandbox and the grant origin
+from a frame with direct microphone access (see [Isolation](#isolation)).
+An API can answer credentialless requests with CORS for `*`. Neither origin
+value authenticates a scene.
 
 A host MAY apply an egress policy of its own. It then narrows the declared origins to those the
 policy allows, and both shows and enforces only the narrowed list. It never
@@ -2621,9 +2623,22 @@ second load of the frame revokes the channel.
 
 **Direct microphone exception.** Only after the separate approval in
 [Scene commands](#scene-commands), a host MAY reload the approved installation
-on a fresh secure origin dedicated to this grant. This origin MUST be isolated
-from the app's cookies and storage, MUST NOT serve other installations and
-MUST NOT be reused. Only for that frame, add `allow-same-origin` to both
+on a fresh secure origin dedicated to this grant. The parent page's
+`frame-src` MUST permit the grant origin while preserving the navigation
+restriction above. The origin MUST NOT serve other installations or be
+reused. The host MUST isolate the grant's cookies and storage from the app,
+ordinary scenes and every other grant.
+
+Web hosts SHOULD serve scenes on a dedicated registrable domain separate
+from the app. This protects the app's cookies. Random sibling hostnames
+under that domain can still share cookies set for their parent, even if
+the server never sets cookies. One way to isolate grants is to serve each
+on a fresh registrable domain directly under a dedicated
+[public suffix](https://publicsuffix.org/learn/) recognized by the browser.
+The suffix itself must not serve ordinary scenes. An equivalent isolated
+cookie and storage partition per grant also works.
+
+Only for that frame, add `allow-same-origin` to both
 sandbox directives and replace `microphone 'none'` in the iframe policy with
 `microphone <grant origin>`. The host MUST restrict embedding to trusted
 app origins and prevent direct top-level access. All other restrictions
@@ -2773,8 +2788,12 @@ at once: when a host accepts a `minimize`, the scene is hidden for the
 bridge before the host answers `viewResult`, even if the host's UI updates
 later, so a command or file request posted after `minimize` is refused. Only
 the host's next `status` with `visible: true` shows the scene to the bridge
-again. Showing it again shows the same document; it is not loaded again. Only
-one installation is mounted at a time: a replacement, a removal, or a local
+again. A retained frame shows the same document without reloading.
+If hiding revoked microphone access, the host MUST mount a fresh ordinary
+sandbox without microphone access and complete the usual handshake and
+replay before showing the scene again. In-memory state is lost.
+
+Only one installation is mounted at a time: a replacement, a removal, or a local
 end disposes the frame, hidden or not. A host MUST NOT forward
 `setSceneView` to the scene; it is lifecycle, like `setScene`.
 
