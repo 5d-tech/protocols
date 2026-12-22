@@ -209,6 +209,8 @@ npm install
 npm run build
 ```
 
+From version 0.1.6, an `aex` installed with npm asks npm about once a day whether there is a newer version, and says so before a command runs. Set `AEX_NO_UPDATE_CHECK=1` to turn that off.
+
 ## JSON output for scripts
 
 Append `--json` to an informational command. Read one JSON document from standard output and check the exit status. `check` and `doctor` can report a problem in JSON and exit nonzero.

@@ -78,7 +78,7 @@ describe("starterPrompt", () => {
   const prompt = starterPrompt({ origin: "https://dev.example" });
 
   test("installs aex from npm and states the minimum version", () => {
-    expect(AEX_MIN_VERSION).toBe("0.1.3");
+    expect(AEX_MIN_VERSION).toBe("0.1.6");
     expect(prompt).toContain(`\`${AEX_INSTALL_COMMAND}\``);
     expect(prompt).toContain(`Version ${AEX_MIN_VERSION} or later`);
   });
