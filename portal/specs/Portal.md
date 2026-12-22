@@ -2314,9 +2314,11 @@ origins is a new installation and needs a new approval. A host shows them in
 the approval question, builds the scene's response policy from them (see
 [Isolation](#isolation)), and leaves the worker policy unchanged. It blocks
 frames by URL, forms and base URLs. Links still go through
-[Opening a link](#opening-a-link). A request from the scene has an opaque
-origin, so the browser sends `Origin: null` and no cookies of the declared
-site; an API the scene calls answers it with CORS for `*`.
+[Opening a link](#opening-a-link). For a cross-origin CORS request, the browser
+sends `Origin: null` from the ordinary opaque sandbox and the grant origin
+from a frame with direct microphone access (see [Isolation](#isolation)).
+An API can answer credentialless requests with CORS for `*`. Neither origin
+value authenticates a scene.
 
 A host MAY apply an egress policy of its own. It then narrows the declared origins to those the
 policy allows, and both shows and enforces only the narrowed list. It never
@@ -2402,17 +2404,27 @@ assign command, turn, and installation IDs; embedded content supplies only
 its application name and data. The acknowledgement confirms acceptance, not
 application success.
 
-**Optional microphone request.** A scene MAY call
-`window.scene.send("scene.requestMicrophone", null)` to ask the host to
-offer dictation. This is an ordinary `custom` command. After acceptance,
-the host MAY offer dictation while the requesting scene is still visible.
-Acceptance conveys no microphone permission.
+**Optional audio requests.** A scene MAY send either of these ordinary
+`custom` commands. Command acceptance grants no permission. A host MAY
+offer either feature to a live, visible scene. It MUST ask for explicit
+consent in trusted host UI before each grant, naming the recipient and
+distinguishing these uses.
 
-The host MUST obtain the person's explicit consent in trusted host UI
-before each recording. The host handles capture and transcription and
-lets the person review the draft before sending it. It MUST NOT grant the
-scene microphone access or return audio, draft text, or the permission
-decision to the scene. The iframe policy remains `microphone 'none'`.
+- `window.scene.send("scene.requestTranscription", null)` asks the host
+  to transcribe speech into a draft for the person to review and send.
+  The host MUST NOT return audio, draft text or the decision to the scene.
+- `window.scene.send("scene.requestMicrophone", { audio: true })` asks
+  to use the browser's `navigator.mediaDevices.getUserMedia({ audio: true })`
+  directly inside the scene. The host MUST warn that the scene can record
+  and forward audio. A legacy microphone request with `null` meant
+  dictation and MUST NOT enable direct access.
+
+Direct access applies to one visible mount. The host MUST show a persistent
+indicator and revoke control, and unload the granted frame on revocation,
+loss of visibility, replacement or channel closure. A new grant requires
+fresh consent. The browser may also ask for permission. The host MAY
+reload the scene to apply or revoke permission. Scenes should check the
+document's microphone permissions policy after startup.
 
 **Rejection.** `sceneRejected` is a trusted-host control command. The closed
 v1 reasons are `user-declined` and `bundle-unsupported`. Dialog dismissal
@@ -2551,7 +2563,8 @@ then read every file that the user uploaded to the session.
 
 #### Isolation
 
-The document MUST run on an origin that is not the app's and shares no cookie
+Except for the microphone grant below, the document MUST run on an origin
+that is not the app's and shares no cookie
 or storage with it, in an iframe with exactly:
 
 ```
@@ -2607,6 +2620,29 @@ send a policy `frame-src <scene origin> [<other origins the app frames>]` that
 lets the frame load, and navigate itself, only on the scene origin. The
 scene's own policy cannot restrict its navigation; the parent's does. A
 second load of the frame revokes the channel.
+
+**Direct microphone exception.** Only after the separate approval in
+[Scene commands](#scene-commands), a host MAY reload the approved installation
+on a fresh secure origin dedicated to this grant. The parent page's
+`frame-src` MUST permit the grant origin while preserving the navigation
+restriction above. The origin MUST NOT serve other installations or be
+reused. The host MUST isolate the grant's cookies and storage from the app,
+ordinary scenes and every other grant.
+
+Web hosts SHOULD serve scenes on a dedicated registrable domain separate
+from the app. This protects the app's cookies. Random sibling hostnames
+under that domain can still share cookies set for their parent, even if
+the server never sets cookies. One way to isolate grants is to serve each
+on a fresh registrable domain directly under a dedicated
+[public suffix](https://publicsuffix.org/learn/) recognized by the browser.
+The suffix itself must not serve ordinary scenes. An equivalent isolated
+cookie and storage partition per grant also works.
+
+Only for that frame, add `allow-same-origin` to both
+sandbox directives and replace `microphone 'none'` in the iframe policy with
+`microphone <grant origin>`. The host MUST restrict embedding to trusted
+app origins and prevent direct top-level access. All other restrictions
+remain in force. Hosts unable to isolate the grant MUST decline it.
 
 A native host that has no iframe MUST give the same properties by its
 platform's means: a web view with a fresh, non-persistent data store, no
@@ -2743,7 +2779,7 @@ decides in this order:
    user's choice holds for the rest of that turn. A local choice is page
    state; after a reload the projected view applies.
 
-Hiding a scene MUST NOT unmount it. The host keeps the frame, its channel,
+Except when revoking direct microphone access, hiding a scene MUST NOT unmount it. The host keeps the frame, its channel,
 and its memory, removes it from the screen, and keeps forwarding the events
 the scene may receive and each `hostContextChanged`. A hidden scene MUST NOT send commands or save files:
 the host refuses both, and answers an open file question as declined when
@@ -2752,8 +2788,12 @@ at once: when a host accepts a `minimize`, the scene is hidden for the
 bridge before the host answers `viewResult`, even if the host's UI updates
 later, so a command or file request posted after `minimize` is refused. Only
 the host's next `status` with `visible: true` shows the scene to the bridge
-again. Showing it again shows the same document; it is not loaded again. Only
-one installation is mounted at a time: a replacement, a removal, or a local
+again. A retained frame shows the same document without reloading.
+If hiding revoked microphone access, the host MUST mount a fresh ordinary
+sandbox without microphone access and complete the usual handshake and
+replay before showing the scene again. In-memory state is lost.
+
+Only one installation is mounted at a time: a replacement, a removal, or a local
 end disposes the frame, hidden or not. A host MUST NOT forward
 `setSceneView` to the scene; it is lifecycle, like `setScene`.
 
