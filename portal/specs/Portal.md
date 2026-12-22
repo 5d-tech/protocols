@@ -2402,6 +2402,18 @@ assign command, turn, and installation IDs; embedded content supplies only
 its application name and data. The acknowledgement confirms acceptance, not
 application success.
 
+**Optional microphone request.** A scene MAY call
+`window.scene.send("scene.requestMicrophone", null)` to ask the host to
+offer dictation. This is an ordinary `custom` command. After acceptance,
+the host MAY offer dictation while the requesting scene is still visible.
+Acceptance conveys no microphone permission.
+
+The host MUST obtain the person's explicit consent in trusted host UI
+before each recording. The host handles capture and transcription and
+lets the person review the draft before sending it. It MUST NOT grant the
+scene microphone access or return audio, draft text, or the permission
+decision to the scene. The iframe policy remains `microphone 'none'`.
+
 **Rejection.** `sceneRejected` is a trusted-host control command. The closed
 v1 reasons are `user-declined` and `bundle-unsupported`. Dialog dismissal
 counts as decline; loading failure does not. A host that cannot serve a
