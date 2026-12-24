@@ -58,9 +58,11 @@ Relates to [ModelBroker.md](ModelBroker.md).
   today), for every model. `temperature` is from 0 to 2. Image parts are in the
   schema only for a model with `vision`, and function tools only for a model with
   `tool_use`. A model that is not in the catalog has no schema.
-- **Routing.** Agency removes the `provider` field from a chat request before
-  it sends the request upstream. Agency chooses the upstream route and its
-  retention settings; an agent cannot choose them.
+- **Routing.** A chat request can choose among upstreams with `only`, `order` and
+  `allow_fallbacks` in its `provider` field. Agency passes these three keys
+  upstream as sent and removes every other key of that field. A request cannot
+  change Agency's retention settings with `provider`. When no upstream satisfies
+  both the request's keys and those settings, the answer is `502 upstream_error`.
 - **Runs launched before model aliases.** A run whose launch predates model
   aliases has no alias map. For it the broker serves the model that launch
   pinned, or the requested model when that launch pinned none.
