@@ -7,7 +7,7 @@ use axum::{
 };
 use futures_util::stream::{self, StreamExt};
 use mcp_client::{McpClient, McpConfig, ToolCallOutcome};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::time::timeout;
@@ -120,6 +120,9 @@ async fn approvals() {
     let seen = Arc::new(Mutex::new(Vec::new()));
     let requests = seen.clone();
     let app=Router::new().route("/mcp",post(move |headers:HeaderMap,Json(body):Json<Value>|async move{
+        if body["method"] == "tools/list" {
+            return Json(json!({"jsonrpc":"2.0","id":body["id"],"result":{"tools":[]}}));
+        }
         let fixture=vectors();
         let approval=&fixture["approval"];
         let params=&body["params"];
@@ -151,4 +154,76 @@ async fn approvals() {
     }
     assert_eq!(ids.len(), 8);
     assert_eq!(executions, 2);
+}
+
+/// Check every POST, including the first call on a client without a listing.
+#[tokio::test]
+async fn parameter_headers() {
+    let cases: Value =
+        serde_json::from_str(include_str!("../../../../specs/runtime-header-vectors.json"))
+            .unwrap();
+    let mut tools = cases["invalidTools"].as_array().unwrap().clone();
+    tools.push(cases["tool"].clone());
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let requests = seen.clone();
+    let app = Router::new().route(
+        "/mcp",
+        post(move |headers: HeaderMap, Json(body): Json<Value>| async move {
+            let result = if body["method"] == "tools/list" {
+                json!({"tools":tools})
+            } else {
+                let params = &body["params"];
+                let fields: Map<String, Value> = headers
+                    .iter()
+                    .filter(|(name, _)| name.as_str().starts_with("mcp-param-"))
+                    .map(|(name, value)| (name.to_string(), json!(value.to_str().unwrap())))
+                    .collect();
+                requests.lock().unwrap().push((Value::Object(fields), params.clone()));
+                let fixture = vectors();
+                let states = fixture["approval"]["states"].as_array().unwrap();
+                let round =
+                    states.iter().position(|s| s == &params["requestState"]).map_or(0, |n| n + 1);
+                match states.get(round) {
+                    Some(state) => json!({"resultType":"input_required","requestState":state}),
+                    None => json!({"content":[]}),
+                }
+            };
+            Json(json!({"jsonrpc":"2.0","id":body["id"],"result":result}))
+        }),
+    );
+    let rt = client(app, Duration::from_secs(3)).await;
+    let name = cases["tool"]["name"].as_str().unwrap();
+    let mut expected = Vec::new();
+    for case in cases["requests"].as_array().unwrap() {
+        let mut state = None;
+        let args = &case["arguments"];
+        let fixture = vectors();
+        for next in fixture["approval"]["states"].as_array().unwrap().iter().chain([&Value::Null]) {
+            let outcome = rt.call_tool(name, args.clone(), state.as_deref()).await.unwrap();
+            let mut params = json!({"name":name,"arguments":args});
+            if let Some(value) = state {
+                params["requestState"] = json!(value);
+            }
+            expected.push((case["headers"].clone(), params));
+            state = match outcome {
+                ToolCallOutcome::InputRequired { request_state, .. } => request_state,
+                ToolCallOutcome::Complete { is_error: false, .. } => None,
+                _ => panic!("unexpected tool error"),
+            };
+            assert_eq!(json!(state), *next);
+        }
+    }
+    let listed = rt.list_tools().await.unwrap();
+    assert_eq!(listed.iter().map(|t| &t.name).collect::<Vec<_>>(), [name]);
+    for invalid in cases["invalidTools"].as_array().unwrap() {
+        assert!(rt.call_tool(invalid["name"].as_str().unwrap(), json!({}), None).await.is_err());
+    }
+    for args in cases["invalidArguments"].as_array().unwrap() {
+        assert!(rt.call_tool(name, args.clone(), None).await.is_err());
+    }
+    let mut actual = seen.lock().unwrap();
+    for (_, params) in actual.iter_mut() {
+        params.as_object_mut().unwrap().remove("_meta");
+    }
+    assert_eq!(*actual, expected);
 }

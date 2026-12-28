@@ -110,7 +110,7 @@ async fn a_call_names_its_protocol_revision_in_a_header() {
     client(&endpoint).call_tool("memory_search", json!({}), None).await.expect("call");
     let headers = seen.headers.lock().expect("lock");
     assert_eq!(
-        headers[0].get("mcp-protocol-version").and_then(|v| v.to_str().ok()),
+        headers.last().unwrap().get("mcp-protocol-version").and_then(|v| v.to_str().ok()),
         Some(mcp_client::PROTOCOL_REVISION)
     );
 }
@@ -122,7 +122,10 @@ async fn a_call_carries_the_header_its_source_renders() {
     let client = client(&endpoint).with_trace_context(Arc::new(move || Some(header.to_string())));
     client.call_tool("memory_search", json!({}), None).await.expect("call");
     let headers = seen.headers.lock().expect("lock");
-    assert_eq!(headers[0].get("traceparent").and_then(|v| v.to_str().ok()), Some(header));
+    assert_eq!(
+        headers.last().unwrap().get("traceparent").and_then(|v| v.to_str().ok()),
+        Some(header)
+    );
 }
 
 #[tokio::test]
@@ -139,14 +142,18 @@ async fn a_round_trip_is_a_client_span_with_method_tool_and_status() {
     drop(root);
 
     let finished = spans_in(trace_id);
-    let rpc = finished.iter().find(|s| s.name == "mcp.rpc").expect("rpc span");
+    let rpc = finished
+        .iter()
+        .find(|s| attribute(s, "mcp.method") == Some(AttrValue::Str("tools/call".into())))
+        .expect("rpc span");
     assert_eq!(rpc.kind, SpanKind::Client);
     assert_eq!(attribute(rpc, "mcp.method"), Some(AttrValue::Str("tools/call".into())));
     assert_eq!(attribute(rpc, "mcp.tool"), Some(AttrValue::Str("memory_search".into())));
     assert_eq!(attribute(rpc, "http.response.status_code"), Some(AttrValue::Int(200)));
     assert_eq!(attribute(rpc, "error.type"), None);
     let headers = seen.headers.lock().expect("lock");
-    let sent = headers[0].get("traceparent").and_then(|v| v.to_str().ok()).expect("header");
+    let sent =
+        headers.last().unwrap().get("traceparent").and_then(|v| v.to_str().ok()).expect("header");
     assert_eq!(sent, format!("00-{}-{}-01", rpc.trace_id, rpc.span_id));
 }
 

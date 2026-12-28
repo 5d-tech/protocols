@@ -1,0 +1,181 @@
+{
+  "description": "List the tool alongside each invalid definition. For each request, send exactly these parameter headers on the initial call and every approval retry. Header names compare case-insensitively.",
+  "tool": {
+    "name": "route",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "region": { "type": "string", "x-mcp-header": "region" },
+        "options": {
+          "type": "object",
+          "properties": {
+            "route.id": { "type": "integer", "x-mcp-header": "Route-Id" },
+            "dry": { "type": "boolean", "x-mcp-header": "Dry_Run" },
+            "label": {
+              "type": "string",
+              "nullable": true,
+              "x-mcp-header": "Tag"
+            }
+          }
+        },
+        "x-mcp-header": { "type": "string" }
+      },
+      "examples": [{ "x-mcp-header": "data" }]
+    }
+  },
+  "requests": [
+    {
+      "case": "top level",
+      "arguments": { "region": "west" },
+      "headers": { "mcp-param-region": "west" }
+    },
+    {
+      "case": "exact nested paths and false",
+      "arguments": {
+        "options": {
+          "route.id": -9007199254740991,
+          "dry": false,
+          "label": "a\tb"
+        },
+        "label": "outside"
+      },
+      "headers": {
+        "mcp-param-route-id": "-9007199254740991",
+        "mcp-param-dry_run": "false",
+        "mcp-param-tag": "a\tb"
+      }
+    },
+    {
+      "case": "omitted and null",
+      "arguments": {
+        "options": { "label": null, "route": { "id": 5 } },
+        "dry": true
+      },
+      "headers": {}
+    },
+    {
+      "case": "unicode and literal sentinel",
+      "arguments": {
+        "region": "東京",
+        "options": { "label": "=?base64?literal?=", "dry": true }
+      },
+      "headers": {
+        "mcp-param-region": "=?base64?5p2x5Lqs?=",
+        "mcp-param-tag": "=?base64?PT9iYXNlNjQ/bGl0ZXJhbD89?=",
+        "mcp-param-dry_run": "true"
+      }
+    },
+    {
+      "case": "whitespace, controls and zero",
+      "arguments": {
+        "region": " west ",
+        "options": { "label": "a\r\nb", "route.id": 0 }
+      },
+      "headers": {
+        "mcp-param-region": "=?base64?IHdlc3Qg?=",
+        "mcp-param-tag": "=?base64?YQ0KYg==?=",
+        "mcp-param-route-id": "0"
+      }
+    },
+    {
+      "case": "empty string",
+      "arguments": { "region": "" },
+      "headers": { "mcp-param-region": "" }
+    }
+  ],
+  "invalidArguments": [
+    { "options": { "route.id": 9007199254740992 } },
+    { "options": { "route.id": 0.5 } },
+    { "options": { "dry": "false" } },
+    { "region": ["west"] }
+  ],
+  "invalidTools": [
+    {
+      "name": "empty",
+      "inputSchema": {
+        "properties": { "a": { "type": "string", "x-mcp-header": "" } }
+      }
+    },
+    {
+      "name": "space",
+      "inputSchema": {
+        "properties": { "a": { "type": "string", "x-mcp-header": "a b" } }
+      }
+    },
+    {
+      "name": "control",
+      "inputSchema": {
+        "properties": { "a": { "type": "string", "x-mcp-header": "a\r\n" } }
+      }
+    },
+    {
+      "name": "nonstring",
+      "inputSchema": {
+        "properties": { "a": { "type": "string", "x-mcp-header": true } }
+      }
+    },
+    {
+      "name": "collision",
+      "inputSchema": {
+        "properties": {
+          "a": { "type": "string", "x-mcp-header": "Route" },
+          "b": {
+            "properties": {
+              "c": { "type": "integer", "x-mcp-header": "route" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "number",
+      "inputSchema": {
+        "properties": { "a": { "type": "number", "x-mcp-header": "A" } }
+      }
+    },
+    {
+      "name": "object",
+      "inputSchema": {
+        "properties": { "a": { "type": "object", "x-mcp-header": "A" } }
+      }
+    },
+    {
+      "name": "root",
+      "inputSchema": { "type": "string", "x-mcp-header": "A" }
+    },
+    {
+      "name": "array",
+      "inputSchema": {
+        "properties": {
+          "a": {
+            "type": "array",
+            "items": { "type": "string", "x-mcp-header": "A" }
+          }
+        }
+      }
+    },
+    {
+      "name": "composition",
+      "inputSchema": {
+        "allOf": [
+          { "properties": { "a": { "type": "string", "x-mcp-header": "A" } } }
+        ]
+      }
+    },
+    {
+      "name": "conditional",
+      "inputSchema": {
+        "then": {
+          "properties": { "a": { "type": "string", "x-mcp-header": "A" } }
+        }
+      }
+    },
+    {
+      "name": "reference",
+      "inputSchema": {
+        "properties": { "a": { "$ref": "#/$defs/a" } },
+        "$defs": { "a": { "type": "string", "x-mcp-header": "A" } }
+      }
+    }
+  ]
+}

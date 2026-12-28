@@ -6,8 +6,8 @@ use serde_json::Value;
 // Room for web_fetch's 30 MiB binary result after base64 and JSON framing.
 const MAX_BYTES: usize = 64 * 1024 * 1024;
 
-/// Escape unsafe UTF-8 and names that would be mistaken for encoded values.
-pub(super) fn name_header(name: &str) -> String {
+/// Escape unsafe UTF-8 and strings that would be mistaken for encoded values.
+pub(super) fn header_value(name: &str) -> String {
     if name.trim() == name
         && name.bytes().all(|b| matches!(b, b'\t' | b' '..=b'~'))
         && !(name.starts_with("=?base64?") && name.ends_with("?="))

@@ -18,12 +18,13 @@
 //!   minutes, and the harness parks the turn through its approval-resume
 //!   machinery rather than holding a call open.
 
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
+mod headers;
 pub mod pic_info;
 mod runtime_version;
 mod transport;
@@ -384,13 +385,14 @@ impl McpConfig {
 /// free of any tracing pipeline of its own.
 pub type TraceContextSource = Arc<dyn Fn() -> Option<String> + Send + Sync>;
 
-/// The stateless MCP client. Construction is cheap and holds no state.
+/// One endpoint and the header annotations from its latest tool listing.
 pub struct McpClient {
     endpoint: String,
     token: Option<String>,
     http: reqwest::Client,
     timeout: Option<Duration>,
     trace_context: Option<TraceContextSource>,
+    catalog: RwLock<Option<headers::Catalog>>,
 }
 
 impl McpClient {
@@ -402,6 +404,7 @@ impl McpClient {
             http: reqwest::Client::new(),
             timeout: config.timeout,
             trace_context: None,
+            catalog: RwLock::new(None),
         }
     }
 
@@ -476,7 +479,12 @@ impl McpClient {
             .header("mcp-method", method)
             .json(&body);
         if let Some(name) = name {
-            request = request.header("mcp-name", transport::name_header(name));
+            request = request.header("mcp-name", transport::header_value(name));
+            if method == "tools/call"
+                && let Some(catalog) = self.catalog.read().expect("catalog lock").as_ref()
+            {
+                request = request.headers(catalog.headers(name, &body["params"]["arguments"])?);
+            }
         }
         if let Some(token) = &self.token {
             request = request.bearer_auth(token);
@@ -507,8 +515,11 @@ impl McpClient {
     pub async fn list_tools(&self) -> Result<Vec<ToolDef>, McpError> {
         let result = self.rpc("tools/list", None, Map::new()).await?;
         let tools = result.get("tools").cloned().unwrap_or(Value::Array(vec![]));
-        serde_json::from_value(tools)
-            .map_err(|error| McpError::transport(format!("malformed tools: {error}"), None))
+        let mut tools = serde_json::from_value(tools)
+            .map_err(|error| McpError::transport(format!("malformed tools: {error}"), None))?;
+        let catalog = headers::Catalog::from_listing(&mut tools);
+        *self.catalog.write().expect("catalog lock") = Some(catalog);
+        Ok(tools)
     }
 
     /// One `tools/call` round trip. `request_state` echoes a prior
@@ -519,6 +530,10 @@ impl McpClient {
         arguments: Value,
         request_state: Option<&str>,
     ) -> Result<ToolCallOutcome, McpError> {
+        // A restored approval can be the first call on a fresh client.
+        if self.catalog.read().expect("catalog lock").is_none() {
+            self.list_tools().await?;
+        }
         let mut params = Map::new();
         params.insert("name".into(), Value::from(name));
         params.insert("arguments".into(), arguments);

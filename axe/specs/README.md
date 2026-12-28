@@ -91,6 +91,7 @@ vectors from a protocols checkout beside it. Paths under
 | Vector | What it fixes | Run by |
 | --- | --- | --- |
 | [pic-sign-in-vectors.json](pic-sign-in-vectors.json) | Direct bearer access and proposed sign-in cases. | HTTP tests in `packages/pic-protocol/tests/mcp-http.test.ts` exercise the bearer cases. The draft cases await implementation. |
+| [runtime-header-vectors.json](runtime-header-vectors.json) | RT tool parameter headers and invalid annotations. | TypeScript and Rust clients, local PIC provider. |
 | [runtime-transport-vectors.json](runtime-transport-vectors.json) | RT request headers, replies and error handling. | TypeScript in `packages/agent-core/tests/runtime-transport.test.ts` and Rust in `axe/packages/rust/mcp-client/tests/transport.rs`. |
 | [pic-info-vectors.json](pic-info-vectors.json) | [PIC information](RuntimeMCP.md#pic-information), paired v2/v3 documents and invalid patches. | TypeScript provider and reader, Rust client. |
 | [runtime-version-vectors.json](runtime-version-vectors.json) | Reading the [PIC compatibility date](agent-process.md#runtime-version) and checking a minimum. | TypeScript in `packages/agent-core/tests/runtime-version.test.ts` and Rust in `axe/packages/rust/mcp-client/src/runtime_version.rs`. |
