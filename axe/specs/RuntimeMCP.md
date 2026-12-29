@@ -27,7 +27,7 @@ stateless HTTP transport. It relies on these features of that revision:
   `io.modelcontextprotocol/clientCapabilities`, and, optionally,
   `io.modelcontextprotocol/clientInfo`, on every request, with no initialize
   handshake and no session;
-- the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` HTTP request headers;
+- the `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*` request headers;
 - the `server/discover` method, whose result carries `supportedVersions`,
   `capabilities`, and `_meta["io.modelcontextprotocol/serverInfo"]`;
 - multi-round-trip requests: a result with `resultType: "input_required"` and a
@@ -49,6 +49,16 @@ Everything else is plain MCP: `tools/list`, `tools/call`, `resources/list`, and
   `resources/read`). A client SHOULD send `Accept: application/json,
   text/event-stream`. A host MUST reject a request without the envelope (a
   session-era request) rather than emulate a session.
+- **Tool parameters.** Follow [Streamable HTTP parameter headers](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#custom-headers-from-tool-parameters)
+  for `x-mcp-header` in the input schema advertised by RT. Clients MUST
+  exclude tools with invalid annotations from discovery. On each `tools/call`,
+  including approval retries, mirror the annotated arguments at their exact
+  property paths, omitting missing and null values. The host MUST check the
+  headers against the request before dispatch or approval redemption. A missing,
+  malformed, mismatched or unexpected parameter header is HTTP `400` with
+  JSON-RPC `-32020` (`HeaderMismatch`). A host decides separately which
+  connector annotations it trusts enough to advertise. See the
+  [request vectors](runtime-header-vectors.json).
 - **Replies.** Follow [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
   for header encoding, Origin validation, HTTP errors and replies. Read either
   JSON or an event stream of notifications followed by a matching JSON-RPC
