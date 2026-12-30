@@ -274,8 +274,18 @@ unrestricted egress today.
   saved agent. A chat with a saved agent from before then shares one state per
   owner and agent (`user_agent`); its scope does not change and no data moves.
 - **Restore.** agrt restores the scope's latest committed revision into
-  `STATE_ROOT` before the entrypoint starts. On an in-place revive of
-  the same disk the local folder is kept. `FILES_ROOT` is restored by
+  `STATE_ROOT`. It downloads several files at once, the smallest first, and holds
+  the entrypoint's start for 2 s of downloads at most. Files that have not arrived
+  by then follow in the background, each moved into place whole. `agrt files pull`
+  completes the restore: when it succeeds, no file is still on its way, so an agent
+  that pulls before its first turn sees the whole state. `agrt files status` counts
+  the files still missing in `local.missingStateFiles`. Every `sync` keeps a
+  missing file in the saved state. A local file at the path of one that has not
+  arrived is never overwritten, and never replaces the saved copy: if the two
+  differ, `sync` prints `conflict`. A set of files that belong together, such as
+  a database and its log, can arrive in parts; pull before opening it. Guest images
+  from before agrt 0.13.0 finish the restore before the start. On an in-place
+  revive of the same disk the local folder is kept. `FILES_ROOT` is restored by
   check-then-sync (see [Session files](#session-files)).
 - **Sync at safe points.** An agent has no turn loop the platform can see, so it
   runs `agrt files pull` before it starts work on a turn, `agrt files sync` after
@@ -284,7 +294,8 @@ unrestricted egress today.
 - **The watcher.** When the folders sync, `agrt serve` starts a watcher
   (`agrt files watch`) beside the agent process. Once writes stop, it publishes new
   session files after 10 s and commits changed state after 60 s, and it checks both
-  folders in full every 5 minutes. It never pulls, and it never syncs while an
+  folders in full every 5 minutes. It also brings in the files a restore left for
+  later. It never pulls a newer revision, and it never syncs while an
   agent holds the folder lock. It covers files written outside a turn and agents
   that never call `agrt files sync`. The watcher saves whenever writes stop, so
   sync at your own consistent points anyway. The watcher is part of the guest, not a setting.
@@ -333,8 +344,10 @@ unrestricted egress today.
   restore failed and the folder may be empty. `sync` refuses to commit state in
   that session, so an empty tree never replaces a saved one. `publish` still works,
   and the next launch tries the restore again. A single stored file whose bytes
-  fail the size or digest check does not degrade the restore: agrt leaves it out,
-  reports it as damaged, and the next `sync` drops it from the saved state.
+  fail the size or digest check does not degrade the restore, and neither does one
+  that could not be downloaded in time. agrt leaves it out, every `sync` keeps it
+  in the saved state, and the next `pull` tries it again. A local file written at
+  the path of one that failed the check replaces it.
 - **Quotas.** The runtime enforces the limits in `rt://info` `config.files.quotas`
   (`fileBytes`, `stateBytes`, `stateFiles` and `depth` for `STATE_ROOT`;
   `sessionFileBytes` and `sessionFilesBytes` for session files, with the

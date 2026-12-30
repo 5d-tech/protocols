@@ -36,7 +36,8 @@ itself:
 2. Extract it into the **bundle root**, applying each entry's mode (§3.3).
 3. Create the two agent folders, `STATE_ROOT` and `FILES_ROOT` (see
    [The agent folders](#the-agent-folders)), and, when it keeps state for this
-   run's scope, restore the saved state into `STATE_ROOT`.
+   run's scope, restore the saved state into `STATE_ROOT`. Part of it may
+   arrive after the start, under the rules in that section.
 4. When the manifest has `setup` (which is only valid with `entrypoint`), run it
    once through `sh -c` with the bundle root as the working directory, before the
    agent process starts for the first time in this sandbox.
@@ -168,8 +169,14 @@ environment is the contract; the physical paths differ per host.
 - **`STATE_ROOT`** holds files kept across runs. The host chooses the scope of
   the saved copy: one conversation, or one owner and one saved agent across that
   owner's conversations. A run that is not tied to a saved agent keeps state for
-  that one conversation only. When the host keeps state, it MUST restore the
-  latest saved state into `STATE_ROOT` before the agent process starts.
+  that one conversation only. When the host keeps state, it MUST begin to
+  restore the latest saved state into `STATE_ROOT` before the agent process
+  starts, and SHOULD finish before then. A host MAY start the process while
+  files are still arriving, so that a large state does not delay the start. It
+  then MUST put each file in place whole, MUST NOT overwrite a file the process
+  wrote, MUST NOT let a save remove or replace a saved file that has not
+  arrived, and MUST give the process a way to wait until the restore is
+  complete.
 - **`FILES_ROOT`** holds the files of the Portal session that the process
   serves: the session files of
   [Portal.md, "Files"](../../portal/specs/Portal.md#files). A file at
