@@ -278,8 +278,9 @@ unrestricted egress today.
   the entrypoint's start for 2 s of downloads at most. Files that have not arrived
   by then follow in the background, each moved into place whole. `agrt files pull`
   completes the restore: when it succeeds, no file is still on its way, so an agent
-  that pulls before its first turn sees the whole state. `agrt files status` counts
-  the files still missing in `local.missingStateFiles`. Every `sync` keeps a
+  that pulls before its first turn sees every saved file whose stored bytes pass
+  their check (see "Degraded restore" below). `agrt files status` counts the files
+  still missing, for either reason, in `local.missingStateFiles`. Every `sync` keeps a
   missing file in the saved state. A local file at the path of one that has not
   arrived is never overwritten, and never replaces the saved copy: if the two
   differ, `sync` prints `conflict`. A set of files that belong together, such as

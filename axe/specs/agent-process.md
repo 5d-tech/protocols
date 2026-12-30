@@ -176,7 +176,11 @@ environment is the contract; the physical paths differ per host.
   then MUST put each file in place whole, MUST NOT overwrite a file the process
   wrote, MUST NOT let a save remove or replace a saved file that has not
   arrived, and MUST give the process a way to wait until the restore is
-  complete.
+  complete. A saved file whose stored bytes fail the host's integrity check
+  cannot arrive: the host MAY let a file the process writes at that path
+  replace it. Until the restore is complete, a process MUST NOT take a file that
+  is absent from `STATE_ROOT` to mean that none was saved; how it waits is
+  host-specific, as saving is.
 - **`FILES_ROOT`** holds the files of the Portal session that the process
   serves: the session files of
   [Portal.md, "Files"](../../portal/specs/Portal.md#files). A file at
