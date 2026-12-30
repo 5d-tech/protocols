@@ -339,7 +339,8 @@ unrestricted egress today.
 - **Outcomes versus faults.** Every command prints one JSON object and exits 0 for
   an outcome, including `conflict`, `skipped`, and `disabled`. It exits 1 only for a
   fault: no runtime configured, a refused token, a path outside the folder, the
-  folder lock still held after 20 s, or a `sync` that could not finish. Run the
+  folder lock still held after 20 s, a `sync` that could not finish, or a `pull`
+  that could not download a file, a timeout included. Run the
   command again after a fault.
 - **Degraded restore.** When `agrt files status` reports `degraded: true`, the
   restore failed and the folder may be empty. `sync` refuses to commit state in
@@ -347,7 +348,9 @@ unrestricted egress today.
   and the next launch tries the restore again. A single stored file whose bytes
   fail the size or digest check does not degrade the restore, and neither does one
   that could not be downloaded in time. agrt leaves it out, every `sync` keeps it
-  in the saved state, and the next `pull` tries it again. A local file written at
+  in the saved state, and the next `pull` tries it again. That `pull` is a fault
+  while a download fails or times out; a file that fails the check does not stop
+  it. A local file written at
   the path of one that failed the check replaces it.
 - **Quotas.** The runtime enforces the limits in `rt://info` `config.files.quotas`
   (`fileBytes`, `stateBytes`, `stateFiles` and `depth` for `STATE_ROOT`;

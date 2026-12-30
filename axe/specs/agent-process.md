@@ -179,8 +179,10 @@ environment is the contract; the physical paths differ per host.
   complete. A saved file whose stored bytes fail the host's integrity check
   cannot arrive: the host MAY let a file the process writes at that path
   replace it. Until the restore is complete, a process MUST NOT take a file that
-  is absent from `STATE_ROOT` to mean that none was saved; how it waits is
-  host-specific, as saving is.
+  is absent from `STATE_ROOT` to mean that none was saved. A process that needs
+  the whole state waits through the host's means (Agency's are in
+  [agency.md](agency.md#agent-folders)). On any host, a process that needs one
+  file that it knows was saved can wait until its path appears.
 - **`FILES_ROOT`** holds the files of the Portal session that the process
   serves: the session files of
   [Portal.md, "Files"](../../portal/specs/Portal.md#files). A file at
