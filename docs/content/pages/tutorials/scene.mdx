@@ -16,11 +16,10 @@ Create a new agent, and add scene-loop to it:
 ```sh
 aex init duet
 cd duet
-SDK=$(node -p 'require("./package.json").dependencies["@portal-protocol/core"]')
-npm install --save-exact "@5d-tech/scene-loop@$SDK" typebox@1.3.27
+npm install --save-exact @5d-tech/scene-loop@0.1.3 typebox@1.3.27
 ```
 
-The last two lines install scene-loop from npm, at the same version as the SDK packages `aex init` added. `typebox` describes the arguments of each action, and this is the version scene-loop uses.
+The last line installs scene-loop from npm. The piano uses two settings that are new in 0.1.3, so an earlier version won't do. `typebox` describes the arguments of each action, and this is the version scene-loop uses.
 
 ## Ask for a model that can use tools
 
@@ -144,6 +143,10 @@ export const duet = sceneApp({
     system:
       "You are at a piano with the person. You cannot speak: answer only with the play tool, once. If what they played is the start of a tune you know, play its next phrase. Otherwise answer with a short phrase of your own that fits theirs. Say nothing.",
     tools: ["play"],
+    // The person waits at the piano, and an answer is a few notes. Even at
+    // "minimal" some models reason until maxTokens and then play nothing.
+    reasoningEffort: "none",
+    maxTokens: 2_000,
   },
 });
 
@@ -163,7 +166,7 @@ That is the whole agent. `sceneApp` describes it, and the last lines serve it. M
 - **The state** is the tune: every note played so far, and who played it.
 - **The view** hands the tune to the page.
 - **The event** is the one thing that can happen, `play`. The page raises it with `window.kit.send`.
-- **The turns** block gives the model its instructions and one tool, which is `play` again.
+- **The turns** block gives the model its instructions and one tool, which is `play` again. `reasoningEffort: "none"` asks the model to answer without reasoning first, because you are waiting at the keys, and `maxTokens` limits how long an answer can get.
 
 ## Play
 
